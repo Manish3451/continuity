@@ -35,6 +35,9 @@ class RateCon(BaseModel):
     detention_rate_per_hour: float = 0.0
     lumper_reimbursable: bool = True  # broker pays the lumper back, with a receipt
     lumper_max: float | None = None  # cap, if the rate con names one
+    dispatcher_name: str | None = None  # who to call at the carrier (follow-up calls)
+    dispatcher_phone: str | None = None
+    dispatcher_email: str | None = None
 
 
 class POD(BaseModel):

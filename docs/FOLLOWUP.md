@@ -41,11 +41,11 @@ Plan: Continuity owns the follow-up logic (tasks, the freight case, tools, confi
 
 | # | what | cost |
 |---|---|---|
-| C1 | **Follow-up tasks:** each exception becomes a task (who to call, what to ask, which confirmation types count, deadline). Carrier contact on the rate con. Tasks saved in SQLite. | free |
-| C2 | **Call agent, text mode:** the freight case + tools (`get_load`, `record_confirmation`, `schedule_callback`, `escalate`), Earshot's agent loop, an LLM brain + keyword baseline. Tested against **simulated dispatchers** (scripted, then LLM personas: cooperative, busy, disputes, wrong person). | LLM, cents, needs OK |
-| C3 | **Confirmation → resolution:** confirmations update the load (carrier pay, waiting for a document, human review) and re-run the rules. Audit trail: who confirmed what, quote, time. | free |
-| C4 | **Eval:** about 10 call scenarios. Score: right confirmation type and value, quote really in the transcript, zero invented confirmations, escalates when it should. | cents |
-| C5 | **Voice in the browser:** plug the agent into Earshot's duplex voice for a live demo call. | Earshot speech server |
+| C1 ✅ | **Follow-up tasks:** each exception becomes a task (who to call, what to ask, which confirmation types count, deadline). Carrier contact on the rate con. Tasks saved in SQLite. | free |
+| C2 ✅ | **Call agent, text mode:** the freight case + tools (`get_load`, `record_confirmation`, `schedule_callback`, `escalate`), Earshot's agent loop, an LLM brain + keyword baseline. Tested against **simulated dispatchers** (scripted, then LLM personas: cooperative, busy, disputes, wrong person). | LLM, cents, needs OK |
+| C3 ✅ | **Confirmation → resolution:** confirmations update the load (carrier pay, waiting for a document, human review) and re-run the rules. Audit trail: who confirmed what, quote, time. | free |
+| C4 ✅ (free run) | **Eval:** about 10 call scenarios. Score: right confirmation type and value, quote really in the transcript, zero invented confirmations, escalates when it should. | cents |
+| C5 ✅ (browser speech) | **Voice in the browser:** plug the agent into Earshot's duplex voice for a live demo call. | Earshot speech server |
 | C6 | **Real phone calls:** Twilio outbound and a US-English voice. Compliance first: disclose that it's an AI at the start of the call, record calls only where allowed, and get consent. Business calls to carriers are lower-risk than consumer calls, but the 2024 FCC ruling treats AI voices as "artificial" under the TCPA. | Twilio + speech, needs OK |
 
 Then the web page: loads → exceptions → "call carrier" → transcript + confirmation → resolved → audit packet.

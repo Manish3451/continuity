@@ -1,0 +1,96 @@
+# Build contract (parallel build, 2026-12-19)
+
+Four builders work at the same time. Each owns its files and codes against the interfaces below.
+Shared types: `backend/app/followup/models.py` (do not change field names; adding optional fields is OK).
+Existing code to reuse: `app/models.py`, `app/rules.py`, `app/pipeline.py`, `app/extraction/*`, `app/samples.py`.
+
+## Global rules
+- **No real paid API calls** (OpenRouter, Jev, anything billed). Tests fake HTTP with `httpx.MockTransport`. Paid runs happen later with the user's OK.
+- Never read, print or commit `.env`. Keys come from `app.config.get("NAME")`.
+- Python 3.12, `cd backend && uv run pytest -q` and `uv run ruff check .` must pass. Don't add dependencies (all needed ones are installed: fastapi, uvicorn, python-multipart, pypdfium2, pillow, rapidocr, onnxruntime, httpx, pandas…). If one is truly missing, say so in your report instead.
+- Don't run `git commit`/`push`; the coordinator commits.
+- Synthetic data is labelled synthetic. Write only real measured numbers.
+- Code is read by a beginner: short functions, a docstring with a small ASCII diagram at the top of each module, plain names.
+
+## Ownership
+| builder | owns (create/edit) | must not edit |
+|---|---|---|
+| **A: backend + API** | `app/followup/tasks.py`, `app/followup/resolve.py`, `app/store.py`, `app/packet.py`, `app/demo.py`, `app/api/*`, `app/main.py`, `tests/test_followup.py`, `tests/test_api.py` | `app/calls/*`, `app/extraction/*`, `frontend/*` |
+| **B: call agent** | `app/calls/*`, `tests/test_calls.py`, `eval/calls_run.py` | everything else |
+| **C: extraction E4+E5** | `app/extraction/verify.py`, `app/extraction/router.py`, `app/extraction/ocr.py`, `app/extraction/vlm.py`, edits to `app/extraction/parsers.py` and `app/extraction/extract.py` (only to call verify), new functions appended to `app/samples.py` (scans), `tests/test_verify.py`, `tests/test_ocr.py`, `eval/scan_run.py` | `app/api/*`, `app/calls/*`, `app/followup/*`, `frontend/*` |
+| **D: frontend** | `frontend/*` (Vite builds into `backend/static/`) | all of `backend/` |
+
+## B → A: the call session interface (`app/calls/session.py`)
+
+```python
+class CallSession:
+    def __init__(self, task: FollowUpTask, load_summary: str, brain: str = "auto",
+                 llm: LLMClient | None = None, mode: str = "text"): ...
+        # brain: "auto" (= "llm" if LLM_API_KEY is set, else "keyword"), "llm", "keyword"
+    record: CallRecord                      # live record: turns, confirmations, status
+    def start(self) -> str: ...             # agent's opening line (also appended to record.turns)
+    def turn(self, party_text: str) -> TurnResult: ...   # party speaks → agent replies (+ new confirmations)
+    def end(self) -> CallRecord: ...        # hang up (status "ended", outcome set)
+
+def simulate_call(task: FollowUpTask, load_summary: str, persona: str, brain: str = "auto",
+                  llm: LLMClient | None = None) -> CallRecord: ...
+PERSONAS: dict[str, str]   # id -> one-line description. Must include:
+                           # "cooperative", "busy_callback", "disputes", "wrong_person", "no_answer"
+```
+Every `Confirmation.quote` must be a substring (case/space-insensitive) of the party turn at `turn_index`; the session rejects any that isn't. Confirmation types must be in `task.allowed`.
+
+## A: follow-up + resolution
+- `tasks.py`: `tasks_for(result: LoadResult, bundle: LoadBundle) -> list[FollowUpTask]`: one task per BLOCK exception that has an `ALLOWED` entry; contact from the rate con dispatcher; `facts` = the exception's evidence numbers + load id + carrier; `ask` in plain English.
+- `resolve.py`: `apply_confirmation(state, task, confirmation) -> list[AuditEvent]`:
+  - `DETENTION_ACCEPTED` amount ≤ allowed → detention claim set to that amount, exception resolved, task RESOLVED.
+  - `POD_WILL_SEND`/`RECEIPT_WILL_SEND`/`WILL_SEND_SIGNED_TIMES` → task WAITING_DOCUMENT (due date if given).
+  - `POD_SENT` → WAITING_DOCUMENT (resolves when the document is uploaded and the rules pass).
+  - `DETENTION_DISPUTED`, `DAMAGE_DETAILS`, `ESCALATE`, `POD_UNAVAILABLE` → NEEDS_HUMAN.
+  - `NO_ANSWER`, `CALLBACK` → RETRY (attempts += 1). `WRONG_CONTACT` → update contact, RETRY.
+  - Then re-run `reconcile` on the updated bundle.
+- Uploading new documents for an existing load merges into its bundle and re-runs the rules (a POD arriving resolves POD_MISSING).
+- A person can resolve any exception with a note (`user:<name>` in the audit trail).
+
+## A → D: HTTP API (FastAPI, JSON, all under `/api`)
+Frontend is served by the backend at `/` from `backend/static/` (SPA fallback to index.html).
+
+| method + path | body | returns |
+|---|---|---|
+| GET `/api/health` | | `{"llm": bool, "jev": bool, "vlm": bool, "ocr": bool, "brain": "llm"\|"keyword"}` (keys present, never values) |
+| POST `/api/demo/reset` | | `BatchSummary`: clears the store and loads synthetic demo loads |
+| POST `/api/upload` | multipart `files` (many) | `BatchSummary` |
+| GET `/api/loads` | | `LoadSummary[]` |
+| GET `/api/loads/{load_id}` | | `LoadDetail` |
+| GET `/api/loads/{load_id}/documents/{filename}` | | the original file bytes (for preview) |
+| POST `/api/loads/{load_id}/exceptions/{code}/resolve` | `{"note": str, "user": str}` | `LoadDetail` |
+| GET `/api/loads/{load_id}/packet.pdf` | | audit packet PDF |
+| GET `/api/personas` | | `[{"id","description"}]` |
+| POST `/api/tasks/{task_id}/calls` | `{"mode": "text"\|"voice"}` | `{"call": CallRecord, "agent_text": str}` |
+| POST `/api/calls/{call_id}/turn` | `{"text": str}` | `{"agent_text", "done", "confirmations": Confirmation[], "call": CallRecord, "load": LoadDetail}` |
+| POST `/api/calls/{call_id}/end` | | `{"call": CallRecord, "load": LoadDetail}` |
+| POST `/api/tasks/{task_id}/simulate` | `{"persona": str}` | `{"call": CallRecord, "load": LoadDetail}` |
+
+Shapes:
+```
+BatchSummary  = {"loads": LoadSummary[], "dropped": str[], "unassigned": str[],
+                 "files": [{"filename","doc_type","in_scope","classifier","errors": str[]}]}
+LoadSummary   = {"load_id","customer","carrier","status": "ready_to_bill"|"exceptions",
+                 "open_exceptions": int, "open_tasks": int, "customer_total","carrier_total","margin",
+                 "at_risk": float,   # money held up by open BLOCK exceptions (customer total if blocked)
+                 "updated_at"}
+LoadDetail    = {"summary": LoadSummary,
+                 "exceptions": [{"code","severity","message","evidence","follow_up",
+                                 "resolved": bool, "resolution": str|null, "task_id": str|null}],
+                 "customer_invoice": [{"description","amount"}], "carrier_pay": [{"description","amount"}],
+                 "documents": [{"filename","doc_type","parser","in_scope","classifier",
+                                "fields": {name: {"value","source","evidence": {"page","line","quote"}|null}},
+                                "errors": str[]}],
+                 "tasks": FollowUpTask[], "calls": CallRecord[], "audit": AuditEvent[]}
+```
+Datetimes are ISO strings. Money is a number (USD).
+
+## C: extraction E4 + E5 (the Azure alternative)
+- No Azure / LLMWhisperer accounts. Alternatives: **RapidOCR** (local, free: lines + boxes + confidence) for scans and photos, and a **vision LLM via OpenRouter** (existing `LLM_API_KEY`) for handwriting/stamps/low-confidence pages. PDF pages render to PNG with pypdfium2.
+- Parser chains become e.g. `pdf: [pypdf, rapidocr, vlm]`, `image: [rapidocr, vlm]`; Azure/LLMWhisperer slots stay as not-configured.
+- `verify.py`: a value must be supported by its quote (the number/date/name actually appears in the quoted line), else rejected; low OCR confidence → flag. Called from `extract.py`.
+- `router.py`: records parser success per document type (Toolwise idea) and can reorder chains.

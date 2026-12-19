@@ -97,7 +97,7 @@ def main() -> None:
                    f"| ${r['cost']:.4f} | {', '.join(r['misses']) or '-'} |")
     out += ["", f"LLM: {llm.model if llm else 'not run (--no-llm)'}. Total spent: ${meter().spent_usd:.4f}.", "",
             "Caveat: one load in two clean digital layouts. Scans, photos and real broker documents come in E5/E6."]
-    Path(__file__).with_name("EXTRACT_RUN.md").write_text("\n".join(out) + "\n")
+    Path(__file__).with_name("EXTRACT_RUN.md" if paid else "EXTRACT_RUN_FREE.md").write_text("\n".join(out) + "\n")
     print("\n".join(out))
 
 

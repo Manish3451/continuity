@@ -45,6 +45,8 @@ def ld1042() -> LoadBundle:
             load_id=LOAD_ID, carrier_name=CARRIER, linehaul=2400.00,
             detention_free_hours=2, detention_rate_per_hour=75.00,
             lumper_reimbursable=True, lumper_max=250.00,
+            dispatcher_name="Chris Malone", dispatcher_phone="(555) 010-4477",
+            dispatcher_email="dispatch@prairieline.example",
         ),
         pod=POD(
             load_id=LOAD_ID, delivery_date=DELIVERY,
@@ -98,6 +100,7 @@ def write_files(out_dir: Path) -> list[Path]:
         ("Linehaul rate:", f"${rc.linehaul:,.2f}"),
         ("Detention:", f"${rc.detention_rate_per_hour:,.2f}/hr after {rc.detention_free_hours:g} hrs free"),
         ("Lumper:", f"Reimbursed with receipt, max ${rc.lumper_max:,.2f}"),
+        ("Dispatcher:", f"{rc.dispatcher_name}  {rc.dispatcher_phone}  {rc.dispatcher_email}"),
     ])
     pdf.ln(6)
     pdf.multi_cell(0, 6, "Carrier must send signed POD within 24 hours of delivery. "
@@ -173,6 +176,7 @@ def write_files_b(out_dir: Path) -> list[Path]:
     _para(pdf, "Total carrier pay (all-in freight): USD 2,400.00")
     _para(pdf, "Waiting time is paid at $75.00 per hour once the first 2 hours have passed.")
     _para(pdf, "Unloading (lumper) fees are paid back up to $250.00 when a receipt is provided.")
+    _para(pdf, "Dispatch contact: Chris Malone, 555-010-4477, dispatch@prairieline.example")
     paths.append(out_dir / f"{LOAD_ID}_b_rate_confirmation.pdf")
     pdf.output(str(paths[-1]))
 
@@ -203,4 +207,75 @@ def write_files_b(out_dir: Path) -> list[Path]:
         _para(pdf, line)
     paths.append(out_dir / f"{LOAD_ID}_b_detention_receipt.pdf")
     pdf.output(str(paths[-1]))
+    return paths
+
+
+# ---------- scans and photos (E5): the same documents, as a scanner or phone would give them ----------
+
+SCAN_DPI = 150  # a typical office-scanner setting
+
+
+def _render_page(pdf_path: Path, dpi: int = SCAN_DPI):
+    """First page of a PDF as a greyscale Pillow image."""
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(str(pdf_path))
+    try:
+        return pdf[0].render(scale=dpi / 72).to_pil().convert("L")
+    finally:
+        pdf.close()
+
+
+def _degrade(img, angle: float, seed: int, blur: float = 0.6, background: int = 205):
+    """Make a clean page look scanned: grey paper, slight rotation, blur and speckle noise.
+
+        clean page ──▶ grey paper ──▶ rotate a few degrees ──▶ blur ──▶ noise
+    """
+    import random
+
+    from PIL import Image, ImageFilter
+
+    rng = random.Random(seed)  # same seed → same "scan", so tests are repeatable
+    paper = img.point(lambda v: background + (v * (255 - background)) // 255 if v > 128 else v // 2)
+    rotated = paper.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True, fillcolor=background - 40)
+    out = rotated.filter(ImageFilter.GaussianBlur(blur))
+    px = out.load()
+    w, h = out.size
+    for _ in range(w * h // 150):  # speckles, like dust on the scanner glass
+        x, y = rng.randrange(w), rng.randrange(h)
+        px[x, y] = rng.choice((40, 90, 240))
+    return out
+
+
+def write_scans(out_dir: Path) -> list[Path]:
+    """SYNTHETIC scanned / photographed versions of the four LD-1042 PDFs (layout A).
+
+        rate confirmation → image-only PDF (no text layer, like a scanner's PDF), tilted 2°
+        POD               → JPEG scan, tilted -3°
+        lumper receipt    → JPEG scan, tilted 2.5°, more blur
+        detention invoice → "phone photo" PNG, tilted -4°, dark table around the paper
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    clean = {p.name: p for p in write_files(out_dir / "clean")}
+    paths = []
+
+    img = _degrade(_render_page(clean[f"{LOAD_ID}_rate_confirmation.pdf"]), angle=2.0, seed=1)
+    paths.append(out_dir / f"{LOAD_ID}_scan_rate_confirmation.pdf")
+    img.save(paths[-1], "PDF", resolution=SCAN_DPI)
+
+    img = _degrade(_render_page(clean[f"{LOAD_ID}_pod.pdf"]), angle=-3.0, seed=2)
+    paths.append(out_dir / f"{LOAD_ID}_scan_pod.jpg")
+    img.save(paths[-1], "JPEG", quality=60)
+
+    img = _degrade(_render_page(clean[f"{LOAD_ID}_lumper_receipt.pdf"]), angle=2.5, seed=3, blur=0.9)
+    paths.append(out_dir / f"{LOAD_ID}_scan_lumper_receipt.jpg")
+    img.save(paths[-1], "JPEG", quality=50)
+
+    img = _degrade(_render_page(clean[f"{LOAD_ID}_detention_receipt.pdf"]), angle=-4.0, seed=4,
+                   background=225)
+    from PIL import ImageOps
+
+    img = ImageOps.expand(img, border=60, fill=70)  # the table the paper was lying on
+    paths.append(out_dir / f"{LOAD_ID}_scan_detention_receipt.png")
+    img.save(paths[-1], "PNG")
     return paths

@@ -11,6 +11,13 @@ dependencies = [
   "python-docx==1.2.0",
   "httpx==0.29.0",
   "tiktoken==0.14.0",
+  "fastapi==0.168.3",
+  "uvicorn[standard]==0.58.0",
+  "python-multipart==0.0.37",
+  "pypdfium2==5.15.2",
+  "pillow==13.0.0",
+  "rapidocr==3.10.1",
+  "onnxruntime==1.32.0",
 ]
 
 [dependency-groups]

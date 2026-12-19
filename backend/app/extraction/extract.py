@@ -4,6 +4,8 @@
       1. label rules   "Time in: 08:00"  ──▶ arrived_at = 08:00   (free, exact, only known layouts)
       2. LLM           fills ONLY the fields the rules missed, returning {value, quote}
       3. quote check   the quote must really be in the document, else the value is thrown away
+      3b. verify       the value must be supported by its quote (verify.py), else "verify:" error;
+                       a quote from a low-confidence OCR line is kept but flagged "check:"
       4. build         the values become a models.py object (RateCon, POD, ...) or an error
 
 Every value carries Evidence(page, line, quote): a billing person (or the verify step) can
@@ -23,6 +25,7 @@ from pydantic import BaseModel, ValidationError
 from app.extraction.chunking import chunk_text
 from app.extraction.clients import ClientError, LLMClient, parse_json
 from app.extraction.parsed import ParsedDoc
+from app.extraction.verify import verify_field
 from app.models import POD, DetentionReceipt, LoadRecord, LumperReceipt, RateCon
 
 
@@ -108,6 +111,26 @@ def to_cap(s: str) -> float | None:
     return float(m.group(1).replace(",", "")) if m else None
 
 
+_PHONE = re.compile(r"\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}")
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def to_phone(s: str) -> str | None:
+    m = _PHONE.search(s)
+    return m.group().strip() if m else None
+
+
+def to_email(s: str) -> str | None:
+    m = _EMAIL.search(s)
+    return m.group() if m else None
+
+
+def to_contact_name(s: str) -> str | None:
+    """The name before the phone number / email on a contact line: "Chris Malone  (555) 010-4477  ..." """
+    name = re.split(r"[\d(@,]", s, maxsplit=1)[0].strip(" -:")
+    return name or None
+
+
 def to_load_id(s: str) -> str | None:
     m = re.search(r"[A-Z]{1,4}-?\d{3,}", s.upper())
     return m.group() if m else None
@@ -136,6 +159,11 @@ SPECS: dict[str, list[FieldSpec]] = {
         FieldSpec("lumper_reimbursable", [r"lumper"], to_reimbursable, "does the broker reimburse lumper fees",
                   "bool"),
         FieldSpec("lumper_max", [r"lumper"], to_cap, "maximum lumper reimbursement in USD, if stated", "money"),
+        FieldSpec("dispatcher_name", [r"dispatcher", r"dispatch contact"], to_contact_name,
+                  "carrier dispatcher / contact person name"),
+        FieldSpec("dispatcher_phone", [r"dispatcher", r"dispatch contact"], to_phone,
+                  "carrier dispatcher phone number, as written"),
+        FieldSpec("dispatcher_email", [r"dispatcher", r"dispatch contact"], to_email, "carrier dispatcher email"),
     ],
     "pod": [
         FieldSpec("load_id", [r"load\s*#", r"load number"], to_load_id, "load / order number"),
@@ -336,6 +364,33 @@ def _short(e: ValidationError) -> str:
     return "; ".join(f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in e.errors())
 
 
+# ---------- 3b. verify every value against its own quote ----------
+
+
+def line_confidence(doc: ParsedDoc, ev: Evidence) -> float:
+    for page in doc.pages:
+        if page.number == ev.page:
+            for line in page.lines:
+                if line.number == ev.line:
+                    return line.confidence
+    return 1.0
+
+
+def verify_fields(doc: ParsedDoc, specs: list[FieldSpec], ex: Extraction) -> None:
+    """Drop values their quote doesn't support ("verify:"), flag weak OCR quotes ("check:")."""
+    for spec in specs:
+        fv = ex.fields.get(spec.name)
+        if fv is None or fv.evidence is None:
+            continue
+        check = verify_field(spec.kind, fv.value, fv.evidence.quote,
+                             line_confidence(doc, fv.evidence), spec.name)
+        if not check.ok:
+            del ex.fields[spec.name]
+            ex.errors.append(f"verify: {spec.name} = {fv.value!r} rejected ({fv.source}): {check.reason}")
+        elif check.flag:
+            ex.errors.append(f"check: {spec.name}: {check.flag}")
+
+
 # ---------- 4. build the model object ----------
 
 
@@ -372,6 +427,7 @@ def extract(doc: ParsedDoc, doc_type: str, mode: str = "rules+llm", client: LLMC
             ex.fields.update(got)
         except ClientError as e:
             ex.errors.append(f"LLM extraction failed: {e}")
+    verify_fields(doc, specs, ex)
     record, errors = build(doc_type, ex.fields)
     ex.errors += errors
     if record is not None:

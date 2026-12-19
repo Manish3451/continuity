@@ -8,3 +8,8 @@ node_modules/
 .ruff_cache/
 backend/data/samples/
 *.db
+backend/data/router_stats.json
+backend/static/
+frontend/dist/
+frontend/.hallmark/
+backend/data/*.json
