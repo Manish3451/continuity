@@ -8,7 +8,7 @@ Status: **early MVP**. All sample data is **synthetic** (made-up companies and n
 
 ```
  files ─▶ parse ─▶ scope ─▶ chunk ─▶ extract ─▶ verify ─▶ reconcile (rules) ─▶ ready to bill / exceptions
-          built    E2       E2       E3         E4        built                  + invoice + carrier pay
+          built    built    built    E3         E4        built                  + invoice + carrier pay
 ```
 
 - **Reconciliation** ([backend/app/rules.py](backend/app/rules.py)): 8 deterministic rules (missing documents, unsigned POD, damage/shortage on the POD, linehaul mismatch, lumper cap/duplicate, detention overclaimed, ...). No AI decides money.
@@ -21,7 +21,7 @@ Status: **early MVP**. All sample data is **synthetic** (made-up companies and n
 cd backend
 uv sync
 uv run python -m app.cli --files   # writes the 5 sample files for load LD-1042 and reconciles them
-uv run pytest                      # 25 tests, no API keys, no cost
+uv run pytest                      # 42 tests, no API keys, no cost (APIs are faked)
 ```
 
 Sample load LD-1042 (synthetic) finds exactly the two planted problems:
@@ -34,4 +34,6 @@ Bill customer $3,370 · Pay carrier $2,880 · Margin $490
 ```
 
 ## Results
+
+**Scope check** (is this a freight document, and which type?), first measured run on 6 synthetic files: Jev 6/6, Claude Haiku 5.5 5/6 (one malformed answer), keyword baseline 6/6. Total cost $0.0007. Details: [backend/eval/SCOPE_RUN.md](backend/eval/SCOPE_RUN.md). Too few and too clean to compare the classifiers yet.
 No extraction accuracy numbers yet: they come with the eval in E6, measured on varied layouts and scans.

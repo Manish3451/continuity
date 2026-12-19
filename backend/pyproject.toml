@@ -9,6 +9,8 @@ dependencies = [
   "pandas==3.1.2",
   "openpyxl==3.1.5",
   "python-docx==1.2.0",
+  "httpx==0.29.0",
+  "tiktoken==0.14.0",
 ]
 
 [dependency-groups]
