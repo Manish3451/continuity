@@ -13,7 +13,7 @@ Status: **early MVP**. All sample data is **synthetic** (made-up companies and n
 
 - **Reconciliation** ([backend/app/rules.py](backend/app/rules.py)): 8 deterministic rules (missing documents, unsigned POD, damage/shortage on the POD, linehaul mismatch, lumper cap/duplicate, detention overclaimed, ...). No AI decides money.
 - **Parsing** ([backend/app/extraction/parsers.py](backend/app/extraction/parsers.py)): picks a parser by file type and falls back when one fails. Free parsers today (PDF text and forms, CSV, Excel, Word, text); OCR for scans and photos comes next.
-- Full extraction plan: [docs/EXTRACTION.md](docs/EXTRACTION.md). Product roadmap: [ROADMAP.md](ROADMAP.md).
+- Full extraction plan: [docs/EXTRACTION.md](docs/EXTRACTION.md). Chase & confirm (voice calls + confirmations): [docs/FOLLOWUP.md](docs/FOLLOWUP.md). Product roadmap: [ROADMAP.md](ROADMAP.md).
 
 ## Run it
 
