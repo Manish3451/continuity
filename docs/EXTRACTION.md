@@ -65,4 +65,4 @@ Every parser returns the same `ParsedDoc`: pages → lines (text, line number, c
 | E5 | Paid parsers for scans: LLMWhisperer, Azure DI Layout, VLM pages | keys + OK |
 | E6 | Eval: about 30 documents in mixed layouts, scans and photos; field accuracy per parser | small |
 
-Later: Earshot voice follow-up for missing documents (see ROADMAP Sprint 5).
+Next: the chase-and-confirm loop (extraction → evidence → voice call → confirmation), see [FOLLOWUP.md](FOLLOWUP.md).
