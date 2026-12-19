@@ -38,5 +38,13 @@ Bill customer $3,370 · Pay carrier $2,880 · Margin $490
 
 **Scope check** (is this a freight document, and which type?), first measured run on 6 synthetic files: Jev 6/6, Claude Haiku 5.5 5/6 (one malformed answer), keyword baseline 6/6. Total cost $0.0007. Details: [backend/eval/SCOPE_RUN.md](backend/eval/SCOPE_RUN.md). Too few and too clean to compare the classifiers yet.
 
-**Extraction**, free label rules: 22/22 fields on the layout they were written for, **0/22** on the same load in unseen wording ([backend/eval/EXTRACT_RUN.md](backend/eval/EXTRACT_RUN.md)). The LLM run on both layouts is next.
+**Extraction** (load LD-1042, 22 fields, two clean digital layouts, measured 2026-12-19, [details](backend/eval/EXTRACT_RUN.md)):
+
+| | layout A (rules written for it) | layout B (unseen wording) | cost |
+|---|---|---|---|
+| label rules (free) | 22/22 | **0/22** | $0 |
+| Claude Haiku 5.5 alone | 22/22 | 22/22 | ~$0.001 |
+| rules, then LLM for gaps | 22/22 | 22/22 | $0 on A, ~$0.001 on B |
+
+All three correct runs end in exactly the two planted exceptions. One load is a smoke test, not proof: scans, photos and real broker documents come next.
 No extraction accuracy numbers yet: they come with the eval in E6, measured on varied layouts and scans.
