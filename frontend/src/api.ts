@@ -8,7 +8,10 @@ import { mockApi } from "./mock";
 
 // ---------- shapes (match docs/CONTRACT.md and backend/app/followup/models.py) ----------
 
-export type Health = { llm: boolean; jev: boolean; vlm: boolean; ocr: boolean; brain: "llm" | "keyword" };
+export type Health = {
+  llm: boolean; jev: boolean; vlm: boolean; ocr: boolean; brain: "llm" | "keyword";
+  earshot: boolean; // is the Earshot voice-agent app reachable (docs/EARSHOT_HANDOFF.md)
+};
 
 export type LoadSummary = {
   load_id: string;
@@ -154,6 +157,8 @@ export type TurnResponse = {
   load: LoadDetail;
 };
 export type CallAndLoad = { call: CallRecord; load: LoadDetail };
+/** Earshot took the call job. Open `url` in a new tab; its CallRecord id will be "earshot-<job_id>". */
+export type EarshotJob = { job_id: string; url: string };
 
 // ---------- the client ----------
 
@@ -171,6 +176,7 @@ export interface Api {
   turn(callId: string, text: string): Promise<TurnResponse>;
   endCall(callId: string): Promise<CallAndLoad>;
   simulate(taskId: string, persona: string): Promise<CallAndLoad>;
+  startEarshot(taskId: string): Promise<EarshotJob>;
 }
 
 /** Error with the server's message, so screens can show what broke. */
@@ -224,6 +230,7 @@ export const realApi: Api = {
   turn: (callId, text) => request(`/api/calls/${enc(callId)}/turn`, json({ text })),
   endCall: (callId) => request(`/api/calls/${enc(callId)}/end`, { method: "POST" }),
   simulate: (taskId, persona) => request(`/api/tasks/${enc(taskId)}/simulate`, json({ persona })),
+  startEarshot: (taskId) => request(`/api/tasks/${enc(taskId)}/earshot`, { method: "POST" }),
 };
 
 // Which client is live. Decided once at start-up by connect().

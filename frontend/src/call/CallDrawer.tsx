@@ -1,13 +1,16 @@
 // Call drawer: call the carrier about one exception's follow-up task.
 //
 //   who we call + what the agent asks + which confirmations count
-//   three ways:  Simulate (pick a persona)  |  Talk (browser voice)  |  Type
+//   primary:  Call with Earshot  (the user's voice-agent app, in a new tab; docs/EARSHOT_HANDOFF.md)
+//               POST /tasks/{id}/earshot ─▶ open url ─▶ poll GET /loads/{id} every 2 s
+//               ─▶ show CallRecord "earshot-<job_id>" until it has ended_at (or the drawer closes)
+//   secondary: Simulate (pick a persona)  |  Talk (browser voice)  |  Type
 //   transcript ──▶ confirmation cards (type, value, exact quote) ──▶ load updates when resolved
 //
 // URL: #/loads/LD-1042?call=<task id>. Esc closes (and hangs up an active call).
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { api, type CallRecord, type FollowUpTask, type LoadDetail, type Persona } from "../api";
+import { api, type CallRecord, type EarshotJob, type FollowUpTask, type LoadDetail, type Persona } from "../api";
 import { TaskChip } from "../components/Chip";
 import { exceptionName, humanize, showValue } from "../format";
 import ConfirmationCard from "./ConfirmationCard";
@@ -16,6 +19,8 @@ import { useSpeech } from "./useSpeech";
 
 type Mode = "simulate" | "talk" | "type";
 const STEP_MS = 700; // pace of the simulated transcript, one turn at a time
+const POLL_MS = 2000; // how often we re-read the load while Earshot runs the call
+const isEarshot = (c: CallRecord | null) => !!c && c.id.startsWith("earshot-");
 
 type Props = { task: FollowUpTask; load: LoadDetail; onLoad: (l: LoadDetail) => void; onClose: () => void };
 
@@ -32,11 +37,17 @@ export default function CallDrawer({ task, load, onLoad, onClose }: Props) {
   const [typed, setTyped] = useState("");
   const closeBtn = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | null>(null);
-  const live = call?.status === "active";
+  const [earshotUp, setEarshotUp] = useState<boolean | null>(null); // null = still checking
+  const [job, setJob] = useState<EarshotJob | null>(null); // the Earshot call we are waiting on
+  const [tabBlocked, setTabBlocked] = useState(false);
+  // "live" = a call THIS drawer drives turn by turn. An Earshot call is driven by Earshot, so it is never "live" here.
+  const live = call?.status === "active" && !isEarshot(call);
+  const waiting = job !== null && !(isEarshot(call) && call?.ended_at);
   const partyName = task.contact?.name ?? "Carrier";
 
   useEffect(() => {
     api.personas().then(setPersonas).catch(() => setPersonas([]));
+    api.health().then((h) => setEarshotUp(!!h.earshot)).catch(() => setEarshotUp(false));
     closeBtn.current?.focus();
     return () => { if (timer.current) window.clearInterval(timer.current); };
   }, []);
@@ -48,6 +59,33 @@ export default function CallDrawer({ task, load, onLoad, onClose }: Props) {
     if (before && after && !before.resolved && after.resolved) setResolvedNote(after.resolution ?? "Exception resolved.");
     onLoad(next);
   }, [load, task.exception_code, onLoad]);
+
+  // The polling timer below must always call the newest applyLoad (it compares with the newest load).
+  const applyLoadRef = useRef(applyLoad);
+  useEffect(() => { applyLoadRef.current = applyLoad; }, [applyLoad]);
+
+  // ----- Earshot: poll the load every 2 s until the Earshot call has ended (or the drawer closes) -----
+  useEffect(() => {
+    if (!job) return;
+    const id = `earshot-${job.job_id}`;
+    let stopped = false;
+    const poll = window.setInterval(async () => {
+      try {
+        const next = await api.load(task.load_id);
+        if (stopped) return;
+        const rec = next.calls.find((c) => c.id === id);
+        if (rec) {
+          setCall(rec);
+          setShown(rec.turns.length);
+        }
+        applyLoadRef.current(next);
+        if (rec?.ended_at) window.clearInterval(poll);
+      } catch {
+        /* a missed poll is fine; the next one tries again */
+      }
+    }, POLL_MS);
+    return () => { stopped = true; window.clearInterval(poll); };
+  }, [job, task.load_id]);
 
   const run = useCallback(async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -102,6 +140,29 @@ export default function CallDrawer({ task, load, onLoad, onClose }: Props) {
           applyLoad(r.load);
         }
       }, STEP_MS);
+    });
+  }
+
+  async function callWithEarshot() {
+    // Open the tab now, inside the click: browsers block window.open after an await.
+    const tab = window.open("", "_blank");
+    await run(async () => {
+      setResolvedNote(null);
+      setTabBlocked(false);
+      try {
+        const j = await api.startEarshot(task.id);
+        if (tab) {
+          tab.opener = null; // the Earshot page gets no handle back to this one
+          tab.location.href = j.url;
+        }
+        else setTabBlocked(!window.open(j.url, "_blank"));
+        setCall(null);
+        setShown(0);
+        setJob(j);
+      } catch (e) {
+        tab?.close();
+        throw e;
+      }
     });
   }
 
@@ -194,7 +255,39 @@ export default function CallDrawer({ task, load, onLoad, onClose }: Props) {
             </p>
           </section>
 
-          {/* how */}
+          {/* primary: the Earshot voice agent */}
+          <section className="panel panel-body stack" style={{ gap: 8 }} aria-label="Call with Earshot">
+            {earshotUp === false ? (
+              <p className="muted" style={{ fontSize: "var(--text-sm)", margin: 0 }}>
+                Start Earshot on :8000 to call with your voice agent.
+              </p>
+            ) : waiting ? (
+              <>
+                <span className="mic" data-state="speaking" role="status">
+                  <span className="mic-light" aria-hidden="true" />
+                  {call && isEarshot(call) ? "Earshot call in progress, updating every 2 s" : "Waiting for the Earshot call…"}
+                </span>
+                <p className="muted" style={{ fontSize: "var(--text-xs)", margin: 0 }}>
+                  Earshot opened in a new tab. Press Start there and answer as {partyName}.{" "}
+                  <a href={job.url} target="_blank" rel="noreferrer">{tabBlocked ? "Open Earshot" : "Reopen the tab"}</a>
+                  {" "}<span className="mono">{job.job_id}</span>
+                </p>
+              </>
+            ) : (
+              <>
+                <p style={{ margin: 0 }}>Your Earshot voice agent makes the call in a new tab. You play the dispatcher; answers land here.</p>
+                <div>
+                  <button type="button" className="btn btn--primary" onClick={callWithEarshot}
+                    disabled={busy || live || earshotUp === null} aria-busy={busy}>
+                    {busy && !live ? "Opening Earshot" : job ? "Call again with Earshot" : "Call with Earshot"}
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* secondary: test inside Continuity */}
+          <p className="section-title" style={{ margin: 0 }}>Or test the call here</p>
           <div className="segments" role="group" aria-label="Call mode">
             {([["simulate", "Simulate"], ["talk", "Talk"], ["type", "Type"]] as [Mode, string][]).map(([id, label]) => (
               <button key={id} type="button" className="segment" aria-pressed={mode === id} disabled={live && mode !== id}
@@ -250,9 +343,9 @@ export default function CallDrawer({ task, load, onLoad, onClose }: Props) {
             <section className="stack">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="section-title" style={{ margin: 0 }}>
-                  {live ? "Live call" : "Last call"}, {call.mode.replace("simulated:", "simulated, ")}, agent {call.brain}
+                  {live || (isEarshot(call) && !call.ended_at) ? "Live call" : "Last call"}, {call.mode.replace("simulated:", "simulated, ").replace("earshot:", "Earshot, ")}, agent {call.brain}
                 </p>
-                {call.status === "ended" && call.outcome && <span className="tag">{humanize(call.outcome)}</span>}
+                {call.status === "ended" && <span className="tag">{call.outcome ? humanize(call.outcome) : "No outcome, retry later"}</span>}
               </div>
               <Transcript turns={turns} confirmations={confirmations} partyName={partyName} interim={speech.interim} />
               {confirmations.map((c, i) => <ConfirmationCard key={i} c={c} />)}

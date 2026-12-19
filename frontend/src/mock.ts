@@ -4,6 +4,7 @@
 //   api.ts ──(backend down)──▶ mockApi ──▶ in-memory loads + a tiny keyword "agent"
 //
 // The keyword agent copies the real rule: a confirmation must quote the carrier's exact words.
+// "Call with Earshot" is faked too: a scripted call appears in load.calls a turn at a time.
 
 import type {
   Api, AuditEvent, BatchSummary, CallRecord, Confirmation, ConfirmationType, DocumentInfo,
@@ -378,11 +379,49 @@ const PERSONAS: Persona[] = [
   { id: "no_answer", description: "Nobody picks up" },
 ];
 
+// ---------- a pretend Earshot call (the real one runs in the Earshot app) ----------
+
+/** Put the call's current state into its load, so polling GET /loads/{id} sees it. */
+function upsertCall(load: LoadDetail, call: CallRecord) {
+  const idx = load.calls.findIndex((c) => c.id === call.id);
+  if (idx >= 0) load.calls[idx] = clone(call);
+  else load.calls.push(clone(call));
+}
+
+const EARSHOT_STEP_MS = 2500;
+
+function scriptEarshotCall(taskId: string, jobId: string) {
+  const [load, task] = findTask(taskId);
+  const lines = SCRIPTS.cooperative[task.exception_code] ?? ["Speaking.", "I'm busy, call me back tomorrow."];
+  const call: CallRecord = {
+    id: `earshot-${jobId}`, task_id: taskId, load_id: task.load_id, brain: "keyword", mode: "earshot:text",
+    status: "active", turns: [], confirmations: [], outcome: null, started_at: now(), ended_at: null, cost_usd: 0,
+  };
+  // 1) the agent's opening, 2) each scripted line from "the user", 3) the end of the call.
+  setTimeout(() => {
+    call.turns.push({ speaker: "agent", text: opening(task), at: now() });
+    if (task.status !== "resolved") task.status = "calling";
+    audit(load, "earshot", "call_started", { call: call.id, mode: call.mode });
+    upsertCall(load, call);
+  }, 1500);
+  lines.forEach((line, i) => setTimeout(() => {
+    if (call.status === "ended") return;
+    takeTurn(call, line); // also ends the call when the agent is done
+    upsertCall(load, call);
+  }, 1500 + EARSHOT_STEP_MS * (i + 1)));
+  setTimeout(() => {
+    if (call.status !== "ended") endCallRecord(call);
+    const empty = call.confirmations.length === 0;
+    if (empty && (task.status === "calling" || task.status === "open")) task.status = "retry"; // like the backend
+    upsertCall(load, call);
+  }, 1500 + EARSHOT_STEP_MS * (lines.length + 1));
+}
+
 // ---------- the mock API ----------
 
 export const mockApi: Api = {
   async health() {
-    return { llm: false, jev: false, vlm: false, ocr: false, brain: "keyword" };
+    return { llm: false, jev: false, vlm: false, ocr: false, brain: "keyword", earshot: true };
   },
   async demoReset(): Promise<BatchSummary> {
     await wait(400);
@@ -462,5 +501,12 @@ export const mockApi: Api = {
     }
     endCallRecord(call);
     return { call: clone(call), load: clone(load) };
+  },
+  async startEarshot(taskId) {
+    await wait(300);
+    findTask(taskId); // throws if unknown, like the real 404
+    const jobId = "J" + Array.from({ length: 12 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+    scriptEarshotCall(taskId, jobId);
+    return { job_id: jobId, url: `http://localhost:8000/?job=${jobId}#live%20call` };
   },
 };

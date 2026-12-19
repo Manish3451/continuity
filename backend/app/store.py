@@ -2,7 +2,8 @@
 
     upload / demo / call ──▶ LoadState (one per load) ──save()──▶ data/continuity.db
                                  │                                  ├─ table loads (load_id, json)
-                                 │                                  └─ table files (load_id, filename, bytes)
+                                 │                                  ├─ table files (load_id, filename, bytes)
+                                 │                                  └─ table earshot_jobs (job_id, json)
                                  ├─ documents   one DocRecord per file (fields + extracted records)
                                  ├─ overrides   changes agreed on a call (e.g. detention -> $300)
                                  ├─ bundle      rebuilt from documents + overrides
@@ -16,6 +17,7 @@ app/followup/resolve.py (rules, resolutions) and app/api/service.py (uploads, ca
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -81,10 +83,14 @@ class Store:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.loads: dict[str, LoadState] = {}
+        self.jobs: dict[str, dict[str, Any]] = {}  # Earshot handoff job id -> {"task_id", "load_id", ...}
         with self._db() as db:
             db.execute("CREATE TABLE IF NOT EXISTS loads (load_id TEXT PRIMARY KEY, json TEXT)")
             db.execute("CREATE TABLE IF NOT EXISTS files "
                        "(load_id TEXT, filename TEXT, data BLOB, PRIMARY KEY (load_id, filename))")
+            db.execute("CREATE TABLE IF NOT EXISTS earshot_jobs (job_id TEXT PRIMARY KEY, json TEXT)")
+            for job_id, text in db.execute("SELECT job_id, json FROM earshot_jobs"):
+                self.jobs[job_id] = json.loads(text)
             for (text,) in db.execute("SELECT json FROM loads"):
                 state = LoadState.model_validate_json(text)
                 self.loads[state.load_id] = state
@@ -118,6 +124,16 @@ class Store:
         with self._db() as db:
             db.execute("DELETE FROM loads")
             db.execute("DELETE FROM files")
+
+    # ---------- Earshot handoff jobs (kept across a demo reset: task ids are stable) ----------
+
+    def put_job(self, job_id: str, job: dict[str, Any]) -> None:
+        self.jobs[job_id] = job
+        with self._db() as db:
+            db.execute("INSERT OR REPLACE INTO earshot_jobs VALUES (?, ?)", (job_id, json.dumps(job)))
+
+    def get_job(self, job_id: str) -> dict[str, Any] | None:
+        return self.jobs.get(job_id)
 
     # ---------- original file bytes (for the document preview) ----------
 

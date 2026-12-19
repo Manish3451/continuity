@@ -56,7 +56,7 @@ Frontend is served by the backend at `/` from `backend/static/` (SPA fallback to
 
 | method + path | body | returns |
 |---|---|---|
-| GET `/api/health` | | `{"llm": bool, "jev": bool, "vlm": bool, "ocr": bool, "brain": "llm"\|"keyword"}` (keys present, never values) |
+| GET `/api/health` | | `{"llm": bool, "jev": bool, "vlm": bool, "ocr": bool, "brain": "llm"\|"keyword", "earshot": bool}` (keys present, never values) |
 | POST `/api/demo/reset` | | `BatchSummary`: clears the store and loads synthetic demo loads |
 | POST `/api/upload` | multipart `files` (many) | `BatchSummary` |
 | GET `/api/loads` | | `LoadSummary[]` |
@@ -69,6 +69,8 @@ Frontend is served by the backend at `/` from `backend/static/` (SPA fallback to
 | POST `/api/calls/{call_id}/turn` | `{"text": str}` | `{"agent_text", "done", "confirmations": Confirmation[], "call": CallRecord, "load": LoadDetail}` |
 | POST `/api/calls/{call_id}/end` | | `{"call": CallRecord, "load": LoadDetail}` |
 | POST `/api/tasks/{task_id}/simulate` | `{"persona": str}` | `{"call": CallRecord, "load": LoadDetail}` |
+| POST `/api/tasks/{task_id}/earshot` | | `{"job_id", "url"}`; 502 if Earshot is unreachable, 503 if not configured (docs/EARSHOT_HANDOFF.md) |
+| POST `/api/integrations/earshot/events` | Earshot event, header `X-Handoff-Secret` | `{"ok": true, ...}`; 401 bad secret, 503 not configured, 404 unknown job |
 
 Shapes:
 ```

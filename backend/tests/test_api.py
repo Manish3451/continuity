@@ -65,10 +65,13 @@ def client(tmp_path, monkeypatch):
         yield c
 
 
-def test_health_reports_booleans_only(client):
+def test_health_reports_booleans_only(client, monkeypatch):
+    from app.integrations import earshot
+
+    monkeypatch.setattr(earshot, "reachable", lambda: False)  # no real network
     h = client.get("/api/health").json()
-    assert set(h) == {"llm", "jev", "vlm", "ocr", "brain"}
-    assert all(isinstance(h[k], bool) for k in ("llm", "jev", "vlm", "ocr"))
+    assert set(h) == {"llm", "jev", "vlm", "ocr", "brain", "earshot"}
+    assert all(isinstance(h[k], bool) for k in ("llm", "jev", "vlm", "ocr", "earshot"))
     assert h["brain"] in ("llm", "keyword")
 
 

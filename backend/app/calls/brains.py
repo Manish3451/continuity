@@ -100,6 +100,10 @@ CALLBACK = re.compile(r"\b(call (me )?back|busy|later|driving|in a meeting|not a
 WHO = re.compile(r"\b(who is this|who'?s this|are you a (robot|bot|real)|is this a (robot|recording|machine))\b", re.I)
 DISPUTE = re.compile(r"\b(no\b|not right|dispute|disagree|wrong|was there|won'?t accept|can'?t accept|"
                      r"not accepting|\d+(\.\d+)? (hours|hrs))", re.I)
+# "Yeah, this is Chris" answers WHO is on the line; it does not agree to anything. An identity line or a greeting
+# only counts as a yes when the same sentence also names an amount or uses a clear agreement word.
+IDENTITY = re.compile(r"\b(this is|speaking|it'?s me|hello|hi there)\b", re.I)
+STRONG_YES = re.compile(r"\b(fine|works|agree|agreed|accept|deal|sounds good|go ahead|confirm(ed)?|correct)\b", re.I)
 HEDGE = re.compile(r"\b(maybe|i guess|not sure|i'?ll check|let me check|let me think|probably)\b", re.I)
 PROOF = re.compile(r"\b(send|proof|log|email)\b", re.I)
 ACCEPT = re.compile(r"\b(yes|yeah|yep|yup|fine|ok|okay|sounds good|agree|agreed|go ahead|that works|works|"
@@ -191,7 +195,7 @@ class KeywordBrain:
                 if m := HOURS.search(text):
                     value["claimed_hours"] = float(m.group(1))
                 return self._record("DETENTION_DISPUTED", value, quote_for(text, DISPUTE, HOURS, PROOF))
-            if ACCEPT.search(text):
+            if ACCEPT.search(text) and (not IDENTITY.search(text) or STRONG_YES.search(text) or amount_in(text)):
                 said = amount_in(text)
                 amount = said if said is not None else allowed_amount(session.task)
                 return self._record("DETENTION_ACCEPTED", {"amount": amount}, quote_for(text, ACCEPT, AMOUNT))

@@ -4,6 +4,7 @@
 
     /api/health   /api/demo/reset   /api/upload   /api/loads[/{id}[/documents|/exceptions|/packet.pdf]]
     /api/personas   /api/tasks/{id}/calls   /api/calls/{id}/turn|end   /api/tasks/{id}/simulate
+    /api/tasks/{id}/earshot   /api/integrations/earshot/events   (app/integrations/earshot.py)
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from app import config
 from app.api import service
 from app.demo import reset_demo
 from app.followup.resolve import resolve_manually
+from app.integrations import earshot
 from app.packet import build_packet
 from app.store import LoadState, get_store
 
@@ -57,7 +59,8 @@ def health() -> dict:
     """Which keys are present (never their values) and which free tools are installed."""
     llm = bool(config.get("LLM_API_KEY"))
     return {"llm": llm, "jev": bool(config.get("TYPESAFE_API_KEY")), "vlm": llm and config.get("VLM_ENABLED") == "1",
-            "ocr": importlib.util.find_spec("rapidocr") is not None, "brain": service.pick_brain("auto")}
+            "ocr": importlib.util.find_spec("rapidocr") is not None, "brain": service.pick_brain("auto"),
+            "earshot": earshot.reachable()}
 
 
 @router.post("/demo/reset")
@@ -147,3 +150,6 @@ def simulate(task_id: str, body: SimulateBody) -> dict:
         return service.simulate(get_store(), task_id, body.persona, body.brain)
     except KeyError as e:
         raise HTTPException(404, f"no task {task_id}") from e
+
+
+router.include_router(earshot.router)  # POST /api/tasks/{id}/earshot, POST /api/integrations/earshot/events

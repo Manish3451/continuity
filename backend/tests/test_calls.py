@@ -283,3 +283,22 @@ def test_damage_and_lumper_scripts(code, persona, expected, value):
     assert record.outcome == expected
     got = record.confirmations[0].value
     assert all(got[k] == v for k, v in value.items())
+
+
+@_pytest.mark.parametrize("said,expected", [
+    ("Yeah this is Chris.", []),
+    ("Yes, speaking.", []),
+    ("Yeah this is Chris, and $300 is fine.", ["DETENTION_ACCEPTED"]),
+    ("Yes, that works.", ["DETENTION_ACCEPTED"]),
+])
+def test_identity_line_is_not_a_yes(said, expected):
+    """Found in the Earshot end-to-end test: answering WHO you are was recorded as accepting $300."""
+    from app.calls.session import CallSession
+
+    task = _Task(id="t:det", load_id="LD-1042", exception_code="DETENTION_OVERCLAIMED", ask="ask",
+                 facts={"load_id": "LD-1042", "claimed": 350.0, "allowed": 300.0, "hours_at_receiver": 6,
+                        "free_hours": 2, "rate": 75.0},
+                 allowed=_ALLOWED["DETENTION_OVERCLAIMED"] + _ALWAYS, contact=_Contact(name="Chris Malone"))
+    s = CallSession(task, "summary", brain="keyword")
+    s.start()
+    assert [c.type for c in s.turn(said).confirmations] == expected
