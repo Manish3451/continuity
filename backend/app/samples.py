@@ -153,3 +153,54 @@ def write_files(out_dir: Path) -> list[Path]:
                     rec.customer_detention_rate_per_hour, "yes"])
     paths.append(path)
     return paths
+
+
+def _para(pdf: FPDF, text: str) -> None:
+    pdf.multi_cell(0, 7, text, new_x="LMARGIN", new_y="NEXT")
+
+
+def write_files_b(out_dir: Path) -> list[Path]:
+    """The SAME facts as LD-1042, in a second layout: different labels, date formats, 12-hour times,
+    sentences instead of label/value pairs. The label rules were NOT written for this layout,
+    so it shows what happens on a document style we haven't seen."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+
+    pdf = _page("Carrier Load Tender & Confirmation")
+    _para(pdf, f"Ref: {LOAD_ID}    Issued by {BROKER}")
+    _para(pdf, f"Hauler: {CARRIER}")
+    _para(pdf, "Pick up 13-Dec-2026 at Ridgeway Supply, Memphis TN; deliver Dec 14, 2026 to Ridgeway DC #4.")
+    _para(pdf, "Total carrier pay (all-in freight): USD 2,400.00")
+    _para(pdf, "Waiting time is paid at $75.00 per hour once the first 2 hours have passed.")
+    _para(pdf, "Unloading (lumper) fees are paid back up to $250.00 when a receipt is provided.")
+    paths.append(out_dir / f"{LOAD_ID}_b_rate_confirmation.pdf")
+    pdf.output(str(paths[-1]))
+
+    pdf = _page("Delivery Receipt")
+    for line in [
+        f"Shipment ref {LOAD_ID}",
+        "Ship to: Ridgeway DC #4, Dallas TX",
+        "Date: 12/14/26",
+        "Arrival 8:00 AM   Departure 2:00 PM",
+        "Qty shipped 24 ctns / Qty received 24 ctns",
+        "Remarks: 2 ctns crushed, accepted with damage noted",
+        "Signed by receiver: J. Alvarez",
+    ]:
+        _para(pdf, line)
+    paths.append(out_dir / f"{LOAD_ID}_b_pod.pdf")
+    pdf.output(str(paths[-1]))
+
+    pdf = _page("Ridgeway DC #4 - Unloading Services")
+    for line in ["Receipt no. 55120", f"PO / load: {LOAD_ID}", "Service date 2026-12-14",
+                 "Unload, 24 cartons, floor loaded", "TOTAL DUE PAID: 180.00 (card)"]:
+        _para(pdf, line)
+    paths.append(out_dir / f"{LOAD_ID}_b_lumper_receipt.pdf")
+    pdf.output(str(paths[-1]))
+
+    pdf = _page("Invoice - Accessorial Charges")
+    for line in [f"Bill to: {BROKER}", f"Your reference {LOAD_ID}",
+                 "Driver waited 6 hours at consignee", "Accessorial: detention ... $350.00"]:
+        _para(pdf, line)
+    paths.append(out_dir / f"{LOAD_ID}_b_detention_receipt.pdf")
+    pdf.output(str(paths[-1]))
+    return paths

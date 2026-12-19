@@ -2,6 +2,7 @@
 
     uv run python -m app.cli            # print the result
     uv run python -m app.cli --files    # also write the 5 sample files to data/samples/
+    uv run python -m app.cli --pipeline data/samples   # parse → scope → extract → reconcile real files (free)
 """
 
 from __future__ import annotations
@@ -34,7 +35,27 @@ def show(result: LoadResult) -> None:
     print(f"\n  Margin: ${result.margin:,.2f}\n")
 
 
+def run_pipeline(folder: Path) -> None:
+    from app.pipeline import process
+
+    files = {p.name: p.read_bytes() for p in sorted(folder.iterdir()) if p.is_file()}
+    batch = process(files, scope="keyword", mode="rules")
+    for f in batch.files:
+        kind = f.scope.doc_type if f.scope else "?"
+        problems = (f.extraction.errors if f.extraction else []) + ([f.error] if f.error else [])
+        print(f"  {f.filename:34} {kind:18} {'; '.join(problems) or 'ok'}")
+    for name in batch.dropped:
+        print(f"  dropped (out of scope): {name}")
+    for name in batch.unassigned:
+        print(f"  unassigned (no load id): {name}")
+    for result in batch.loads:
+        show(result)
+
+
 if __name__ == "__main__":
+    if "--pipeline" in sys.argv:
+        run_pipeline(Path(sys.argv[sys.argv.index("--pipeline") + 1]))
+        sys.exit()
     if "--files" in sys.argv:
         for p in write_files(Path("data/samples")):
             print("wrote", p)

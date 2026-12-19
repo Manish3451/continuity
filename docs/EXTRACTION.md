@@ -60,7 +60,7 @@ Every parser returns the same `ParsedDoc`: pages → lines (text, line number, c
 |---|---|---|
 | E1 ✅ | `ParsedDoc` shape + router + free parsers (pdf text, pdf forms, csv, xlsx, docx, txt) + detecting scans | free |
 | E2 ✅ | Scope: keyword baseline + Jev adapter + LLM fallback; chunkers (text path, token path) | Jev/LLM need key + OK |
-| E3 | Extract: deterministic label rules → LLM structured output; evidence per field | LLM needs key + OK |
+| E3 ✅ | Extract: deterministic label rules → LLM structured output; evidence per field | LLM needs key + OK |
 | E4 | Verify + parser router that learns which parser works per document type (Toolwise) | free |
 | E5 | Paid parsers for scans: LLMWhisperer, Azure DI Layout, VLM pages | keys + OK |
 | E6 | Eval: about 30 documents in mixed layouts, scans and photos; field accuracy per parser | small |
