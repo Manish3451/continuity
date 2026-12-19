@@ -4,3 +4,7 @@ __pycache__/
 node_modules/
 .DS_Store
 *.log
+.pytest_cache/
+.ruff_cache/
+backend/data/samples/
+*.db

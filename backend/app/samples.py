@@ -1,0 +1,155 @@
+"""SYNTHETIC sample load LD-1042: the five documents, as data (the answer key) and as files.
+
+All companies, people and numbers are made up. Every file is stamped "SYNTHETIC SAMPLE".
+
+The story of LD-1042:
+    carrier pay   : linehaul $2,400, detention $75/h after 2 free hours, lumper reimbursed
+    customer bill : linehaul $2,850, detention $85/h after 2 free hours, lumper at cost
+    at receiver   : in 08:00, out 14:00 → 6 h → 4 billable hours
+    POD           : signed, "2 cartons damaged"                    → OSD_NOTED
+    lumper        : $180, same day                                 → fine
+    detention     : carrier claims $350, allowed 4 × $75 = $300    → DETENTION_OVERCLAIMED
+"""
+
+from __future__ import annotations
+
+import csv
+from datetime import date, datetime
+from pathlib import Path
+
+from fpdf import FPDF
+
+from app.models import POD, DetentionReceipt, LoadBundle, LoadRecord, LumperReceipt, RateCon
+
+LOAD_ID = "LD-1042"
+DELIVERY = date(2026, 12, 14)
+
+BROKER = "Sample Freight Brokerage LLC"
+CARRIER = "Prairie Line Carriers LLC"
+CUSTOMER = "Ridgeway Grocers Inc"
+RECEIVER = "Ridgeway DC #4, Dallas TX"
+SHIPPER = "Ridgeway Supply, Memphis TN"
+
+
+def ld1042() -> LoadBundle:
+    """The answer key: what perfect extraction of the five files would return."""
+    return LoadBundle(
+        load_id=LOAD_ID,
+        record=LoadRecord(
+            load_id=LOAD_ID, customer=CUSTOMER, status="delivered", delivery_date=DELIVERY,
+            carrier_linehaul=2400.00, customer_linehaul=2850.00,
+            customer_detention_free_hours=2, customer_detention_rate_per_hour=85.00,
+            customer_pays_lumper=True,
+        ),
+        rate_con=RateCon(
+            load_id=LOAD_ID, carrier_name=CARRIER, linehaul=2400.00,
+            detention_free_hours=2, detention_rate_per_hour=75.00,
+            lumper_reimbursable=True, lumper_max=250.00,
+        ),
+        pod=POD(
+            load_id=LOAD_ID, delivery_date=DELIVERY,
+            arrived_at=datetime(2026, 12, 14, 8, 0), departed_at=datetime(2026, 12, 14, 14, 0),
+            receiver_signed=True, pieces_expected=24, pieces_delivered=24,
+            osd_notes="2 cartons damaged",
+        ),
+        lumper=[LumperReceipt(load_id=LOAD_ID, amount=180.00, date=DELIVERY, facility=RECEIVER)],
+        detention=[DetentionReceipt(load_id=LOAD_ID, amount=350.00, hours_claimed=6)],
+    )
+
+
+# ---------- writing the files ----------
+
+
+def _page(title: str) -> FPDF:
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.set_text_color(180, 0, 0)
+    pdf.cell(0, 5, "SYNTHETIC SAMPLE - NOT A REAL DOCUMENT", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.cell(0, 12, title, new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 11)
+    return pdf
+
+
+def _rows(pdf: FPDF, rows: list[tuple[str, str]]) -> None:
+    for label, value in rows:
+        pdf.set_font("Helvetica", "B", 11)
+        pdf.cell(60, 8, label)
+        pdf.set_font("Helvetica", "", 11)
+        pdf.cell(0, 8, value, new_x="LMARGIN", new_y="NEXT")
+
+
+def write_files(out_dir: Path) -> list[Path]:
+    """Write the 5 sample files for LD-1042 and return their paths."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    b = ld1042()
+    rc, pod, lum, det, rec = b.rate_con, b.pod, b.lumper[0], b.detention[0], b.record
+    paths = []
+
+    pdf = _page("RATE CONFIRMATION")
+    _rows(pdf, [
+        ("Broker:", BROKER),
+        ("Carrier:", rc.carrier_name),
+        ("Load #:", rc.load_id),
+        ("Pickup:", f"{SHIPPER}  12/13/2026"),
+        ("Delivery:", f"{RECEIVER}  12/14/2026"),
+        ("Linehaul rate:", f"${rc.linehaul:,.2f}"),
+        ("Detention:", f"${rc.detention_rate_per_hour:,.2f}/hr after {rc.detention_free_hours:g} hrs free"),
+        ("Lumper:", f"Reimbursed with receipt, max ${rc.lumper_max:,.2f}"),
+    ])
+    pdf.ln(6)
+    pdf.multi_cell(0, 6, "Carrier must send signed POD within 24 hours of delivery. "
+                         "Accessorials are paid only with supporting receipts.")
+    paths.append(out_dir / f"{LOAD_ID}_rate_confirmation.pdf")
+    pdf.output(str(paths[-1]))
+
+    pdf = _page("BILL OF LADING / PROOF OF DELIVERY")
+    _rows(pdf, [
+        ("Load #:", pod.load_id),
+        ("Shipper:", SHIPPER),
+        ("Consignee:", RECEIVER),
+        ("Pieces:", f"{pod.pieces_expected} cartons"),
+        ("Delivered:", pod.delivery_date.strftime("%m/%d/%Y")),
+        ("Time in:", pod.arrived_at.strftime("%H:%M")),
+        ("Time out:", pod.departed_at.strftime("%H:%M")),
+        ("Pieces received:", f"{pod.pieces_delivered}"),
+        ("Exceptions (OS&D):", pod.osd_notes or "None"),
+        ("Receiver signature:", "J. Alvarez (signed)" if pod.receiver_signed else "____________"),
+    ])
+    paths.append(out_dir / f"{LOAD_ID}_pod.pdf")
+    pdf.output(str(paths[-1]))
+
+    pdf = _page("LUMPER RECEIPT")
+    _rows(pdf, [
+        ("Facility:", lum.facility),
+        ("Date:", lum.date.strftime("%m/%d/%Y")),
+        ("Reference / Load #:", lum.load_id),
+        ("Service:", "Unload 24 cartons"),
+        ("Amount paid:", f"${lum.amount:,.2f}"),
+    ])
+    paths.append(out_dir / f"{LOAD_ID}_lumper_receipt.pdf")
+    pdf.output(str(paths[-1]))
+
+    pdf = _page("DETENTION INVOICE")
+    _rows(pdf, [
+        ("From:", CARRIER),
+        ("To:", BROKER),
+        ("Load #:", det.load_id),
+        ("Hours at receiver:", f"{det.hours_claimed:g}"),
+        ("Detention charge:", f"${det.amount:,.2f}"),
+    ])
+    paths.append(out_dir / f"{LOAD_ID}_detention_receipt.pdf")
+    pdf.output(str(paths[-1]))
+
+    path = out_dir / "loads.csv"
+    with path.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["load_id", "customer", "status", "delivery_date", "carrier_linehaul", "customer_linehaul",
+                    "customer_detention_free_hours", "customer_detention_rate_per_hour", "customer_pays_lumper"])
+        w.writerow([rec.load_id, rec.customer, rec.status, rec.delivery_date.isoformat(), rec.carrier_linehaul,
+                    rec.customer_linehaul, rec.customer_detention_free_hours,
+                    rec.customer_detention_rate_per_hour, "yes"])
+    paths.append(path)
+    return paths

@@ -1,19 +1,37 @@
-# Project name
+# Continuity AI
 
-**Problem:** (one sentence: who has what problem)
-**What it does:** (one sentence)
-**Demo:** (link once deployed)
+**A back-office desk for small US freight brokers:** drop in the documents for a load (rate confirmation, POD, lumper and detention receipts, the TMS export) and get back **ready to bill** or a list of **exceptions** with reasons, plus the invoice lines, including accessorials the broker would otherwise forget to bill.
+
+Status: **early MVP**. All sample data is **synthetic** (made-up companies and numbers).
 
 ## How it works
-(simple diagram: frontend → backend → AI → result)
 
-## Run it locally
 ```
-cp .env.example .env   # then put your keys in .env (never commit it)
+ files ─▶ parse ─▶ scope ─▶ chunk ─▶ extract ─▶ verify ─▶ reconcile (rules) ─▶ ready to bill / exceptions
+          built    E2       E2       E3         E4        built                  + invoice + carrier pay
+```
+
+- **Reconciliation** ([backend/app/rules.py](backend/app/rules.py)): 8 deterministic rules (missing documents, unsigned POD, damage/shortage on the POD, linehaul mismatch, lumper cap/duplicate, detention overclaimed, ...). No AI decides money.
+- **Parsing** ([backend/app/extraction/parsers.py](backend/app/extraction/parsers.py)): picks a parser by file type and falls back when one fails. Free parsers today (PDF text and forms, CSV, Excel, Word, text); OCR for scans and photos comes next.
+- Full extraction plan: [docs/EXTRACTION.md](docs/EXTRACTION.md). Product roadmap: [ROADMAP.md](ROADMAP.md).
+
+## Run it
+
+```bash
+cd backend
+uv sync
+uv run python -m app.cli --files   # writes the 5 sample files for load LD-1042 and reconciles them
+uv run pytest                      # 25 tests, no API keys, no cost
+```
+
+Sample load LD-1042 (synthetic) finds exactly the two planted problems:
+
+```
+[BLOCK] OSD_NOTED              POD notes a problem: 2 cartons damaged.
+[BLOCK] DETENTION_OVERCLAIMED  Detention claimed $350.00, rate con allows $300.00
+                               (6 h at receiver − 2 h free = 4 h × $75.00/h)
+Bill customer $3,370 · Pay carrier $2,880 · Margin $490
 ```
 
 ## Results
-Eval score: x / 10 (see EVAL.md)
-
-## What broke and what I learned
--
+No extraction accuracy numbers yet: they come with the eval in E6, measured on varied layouts and scans.
