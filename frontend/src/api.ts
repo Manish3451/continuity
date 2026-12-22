@@ -24,6 +24,8 @@ export type LoadSummary = {
   carrier_total: number;
   margin: number;
   at_risk: number; // money held up by open BLOCK exceptions
+  held_total?: number; // only the lines that are really blocked (Sprint A)
+  ready_total?: number;
   updated_at: string;
 };
 
@@ -33,6 +35,10 @@ export type FileResult = {
   in_scope: boolean;
   classifier: string | null;
   errors: string[];
+  parser?: string; // which reader: "pypdf", "rapidocr", "csv"...
+  scope_score?: number | null; // 0..1, how sure we are it is a freight document
+  fields?: number;
+  pages?: number;
 };
 
 export type BatchSummary = {
@@ -144,6 +150,42 @@ export type LoadDetail = {
   tasks: FollowUpTask[];
   calls: CallRecord[];
   audit: AuditEvent[];
+  line_items?: LineItem[]; // Sprint A: optional so an older server still works
+  checks?: Check[];
+  activity?: Activity[];
+};
+
+// ---------- Sprint A shapes (backend/app/api/views.py) ----------
+
+export type LineKind = "linehaul" | "detention" | "lumper" | "other";
+export type LineEvidence = {
+  document: string; doc_type: string; field: string; value: unknown;
+  page: number | null; line: number | null; quote: string | null;
+};
+export type LineItem = {
+  kind: LineKind;
+  customer: Line | null;
+  carrier: Line | null;
+  margin: number;
+  status: "ready" | "held" | "confirmed";
+  held_by: string[];
+  resolved_by: string | null;
+  evidence: LineEvidence[];
+  confirmations: { type: ConfirmationType; quote: string; by: string | null; at: string; value: Record<string, unknown> }[];
+};
+export type Check = {
+  rule: string; name: string; status: "passed" | "held" | "warning" | "resolved"; codes: string[]; messages: string[];
+};
+export type Activity = { at: string; actor: string; action: string; text: string };
+export type FollowUpRow = {
+  task_id: string; load_id: string; exception_code: string; ask: string; status: TaskStatus;
+  attempts: number; due: string | null; contact: Contact | null; amount: number | null;
+  message: string | null; last_quote: string | null; created_at: string;
+};
+export type DocumentText = {
+  filename: string; doc_type?: string; parser?: string; in_scope?: number; error?: string;
+  pages: { number: number; needs_ocr: boolean; lines: { number: number; text: string; confidence: number }[] }[];
+  fields: { name: string; value: unknown; source: string | null; page: number | null; line: number | null; quote: string | null }[];
 };
 
 export type Persona = { id: string; description: string };
@@ -177,6 +219,8 @@ export interface Api {
   endCall(callId: string): Promise<CallAndLoad>;
   simulate(taskId: string, persona: string): Promise<CallAndLoad>;
   startEarshot(taskId: string): Promise<EarshotJob>;
+  followups(): Promise<FollowUpRow[]>;
+  documentText(loadId: string, filename: string): Promise<DocumentText>;
 }
 
 /** Error with the server's message, so screens can show what broke. */
@@ -231,6 +275,8 @@ export const realApi: Api = {
   endCall: (callId) => request(`/api/calls/${enc(callId)}/end`, { method: "POST" }),
   simulate: (taskId, persona) => request(`/api/tasks/${enc(taskId)}/simulate`, json({ persona })),
   startEarshot: (taskId) => request(`/api/tasks/${enc(taskId)}/earshot`, { method: "POST" }),
+  followups: () => request("/api/followups"),
+  documentText: (loadId, filename) => request(`/api/loads/${enc(loadId)}/documents/${enc(filename)}/text`),
 };
 
 // Which client is live. Decided once at start-up by connect().

@@ -509,4 +509,26 @@ export const mockApi: Api = {
     scriptEarshotCall(taskId, jobId);
     return { job_id: jobId, url: `http://localhost:8000/?job=${jobId}#live%20call` };
   },
+  async followups() {
+    await wait(200);
+    return Object.values(store).flatMap((l) => l.tasks.map((t) => ({
+      task_id: t.id, load_id: l.summary.load_id, exception_code: t.exception_code, ask: t.ask, status: t.status,
+      attempts: t.attempts, due: t.due, contact: t.contact, amount: null,
+      message: l.exceptions.find((e) => e.code === t.exception_code)?.message ?? null,
+      last_quote: t.confirmations.at(-1)?.quote ?? null, created_at: t.created_at,
+    })));
+  },
+  async documentText(loadId, filename) {
+    await wait(150);
+    const d = store[loadId]?.documents.find((x) => x.filename === filename);
+    if (!d) throw new Error(`no document ${filename}`);
+    // The mock has no files, only the quoted lines behind each field: show those.
+    const fields = Object.entries(d.fields).map(([name, f]) => ({
+      name, value: f.value, source: f.source, page: f.evidence?.page ?? null, line: f.evidence?.line ?? null,
+      quote: f.evidence?.quote ?? null,
+    }));
+    const lines = fields.filter((f) => f.quote).map((f) => ({ number: f.line ?? 0, text: f.quote ?? "", confidence: 1 }))
+      .sort((a, b) => a.number - b.number);
+    return { filename, doc_type: d.doc_type ?? undefined, parser: "mock", pages: [{ number: 1, needs_ocr: false, lines }], fields };
+  },
 };

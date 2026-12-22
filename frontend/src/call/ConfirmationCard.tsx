@@ -6,29 +6,19 @@ import { humanize, showValue } from "../format";
 export default function ConfirmationCard({ c }: { c: Confirmation }) {
   const value = Object.entries(c.value).filter(([, v]) => v !== null && v !== "");
   return (
-    <article className="confirm" aria-label={`Confirmation ${humanize(c.type)}`}>
-      <div className="confirm-head">
-        <span>{humanize(c.type)}</span>
-        <span className="mono">turn #{c.turn_index}</span>
+    <article className="confirm" aria-label={`Confirmation: ${humanize(c.type)}`}>
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <b style={{ fontWeight: 500 }}>{humanize(c.type)}</b>
+        <span className="small muted">turn {c.turn_index}</span>
       </div>
-      <div className="confirm-body">
-        {value.length > 0 && (
-          <dl className="kv" style={{ marginTop: 0 }}>
-            {value.map(([k, v]) => (
-              <div key={k} style={{ display: "contents" }}>
-                <dt>{humanize(k)}</dt>
-                <dd>{showValue(k, v)}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {c.quote && (
-          <p className="confirm-quote">
-            <span className="muted">{c.by ?? "Carrier"} said </span>
-            <mark className="quote">"{c.quote}"</mark>
-          </p>
-        )}
-      </div>
+      {value.length > 0 && (
+        <dl className="kv">
+          {value.map(([k, v]) => (
+            <div key={k} style={{ display: "contents" }}><dt>{humanize(k)}</dt><dd>{showValue(k, v)}</dd></div>
+          ))}
+        </dl>
+      )}
+      {c.quote && <blockquote>“{c.quote}” {c.by ? `${c.by}` : ""}</blockquote>}
     </article>
   );
 }

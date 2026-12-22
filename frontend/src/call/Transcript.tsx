@@ -23,25 +23,25 @@ export default function Transcript({ turns, confirmations, partyName, interim }:
   }, [turns.length, interim]);
 
   return (
-    <div className="transcript" aria-live="polite" aria-label="Call transcript">
+    <div className="turns" aria-live="polite" aria-label="Call transcript">
       {turns.map((t, i) => {
         const quotes = confirmations.filter((c) => c.turn_index === i);
         let body: ReactNode = t.text;
         for (const c of quotes) {
           const parts = splitQuote(t.text, c.quote);
-          if (parts) body = <>{parts[0]}<mark className="quote">{parts[1]}</mark>{parts[2]}</>;
+          if (parts) body = <>{parts[0]}<mark className="q">{parts[1]}</mark>{parts[2]}</>;
         }
         return (
-          <div key={i} className="turn" data-speaker={t.speaker}>
-            <span className="who">{t.speaker === "agent" ? "Agent" : partyName} <span className="idx">#{i}</span></span>
-            <p className="said">{body}</p>
+          <div key={i} className={`turn${t.speaker === "party" ? " them" : ""}`}>
+            <span className="who">{t.speaker === "agent" ? "Assistant" : t.speaker === "party" ? partyName : "System"}</span>
+            {body}
           </div>
         );
       })}
       {interim && (
-        <div className="turn" data-speaker="party">
+        <div className="turn them" style={{ opacity: 0.7 }}>
           <span className="who">{partyName}</span>
-          <p className="said muted">{interim}</p>
+          {interim}
         </div>
       )}
       <div ref={end} />

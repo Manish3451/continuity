@@ -1,145 +1,64 @@
-// Load detail: everything about one load on one screen.
+// One load: picks the tab from the URL and fills the three panes.
 //
-//   ┌ exceptions ─────┬ documents + source lines ─┬ money · packet · calls · audit ┐
-//   │ why it's blocked│ the exact quoted line     │ what we bill / pay / keep      │
-//   └ Call carrier ──▶ opens the call drawer (?call=<task id> in the URL)          ┘
+//   #/loads/LD-1042             Overview
+//   #/loads/LD-1042/lines       Line items     (?line=detention-1&view=both)
+//   #/loads/LD-1042/docs        Documents      (?file=...&field=...)
+//   #/loads/LD-1042/followups   Follow-ups
+//   #/loads/LD-1042/packet      Audit packet
+//   #/loads/LD-1042/call        Call           (?task=...)
 
-import { useCallback, useEffect, useState } from "react";
-import { api, type LoadDetail } from "../api";
-import CallDrawer from "../call/CallDrawer";
-import { LoadChip } from "../components/Chip";
-import AuditTimeline from "../components/AuditTimeline";
-import DocumentsPanel, { type Focus } from "../components/DocumentsPanel";
-import ExceptionList from "../components/ExceptionList";
-import MoneyPanel from "../components/MoneyPanel";
-import CallHistory from "../components/CallHistory";
-import { money } from "../format";
-import { go, href } from "../router";
-import { sourcesFor } from "../evidence";
+import { LoadHeader, ThreePane, TopBar } from "../components/Shell";
+import { ErrorBox, Loading } from "../components/ui";
+import { useLoad } from "../data";
+import { go } from "../router";
+import { lineItems } from "../views";
+import CallPage from "./CallPage";
+import { DocsMain, DocsSide, useDocText } from "./DocsPage";
+import { LineSide, LinesMain } from "./LinesPage";
+import { LoadTasksMain } from "./LoadTasksPage";
+import { OverviewMain, OverviewSide } from "./OverviewPage";
+import { PacketMain, PacketSide } from "./PacketPage";
 
-export default function LoadPage({ loadId, params }: { loadId: string; params: URLSearchParams }) {
-  const [load, setLoad] = useState<LoadDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [focus, setFocus] = useState<Focus | null>(null);
-  const [activeCode, setActiveCode] = useState<string | null>(null);
-  const callTask = params.get("call");
+export default function LoadPage({ loadId, tab, params }: { loadId: string; tab: string; params: URLSearchParams }) {
+  const { load, error, reload, setLoad } = useLoad(loadId);
+  const file = params.get("file") ?? load?.documents[0]?.filename;
+  const doc = useDocText(loadId, tab === "docs" ? file : undefined);
+  const section = tab === "packet" ? "packets" : tab === "followups" || tab === "call" ? "followups" : "loads";
 
-  const fetchLoad = useCallback(async () => {
-    try {
-      setError(null);
-      setLoad(await api.load(loadId));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }, [loadId]);
-
-  useEffect(() => {
-    fetchLoad();
-  }, [fetchLoad]);
-
-  /** Show the source lines behind one exception in the document view. */
-  const showEvidence = useCallback((code: string) => {
-    if (!load) return;
-    setActiveCode(code);
-    const refs = sourcesFor(code, load.documents);
-    if (refs.length === 0) { setFocus(null); return; }
-    const first = refs[0].filename;
-    setFocus({
-      filename: first,
-      fields: refs.filter((r) => r.filename === first).map((r) => r.field),
-      others: [...new Set(refs.map((r) => r.filename))].filter((f) => f !== first),
-    });
-  }, [load]);
-
-  if (error && !load) {
-    return (
-      <div className="empty notice--err" role="alert">
-        <h1>Could not open {loadId}</h1>
-        <p>{error}</p>
-        <div className="flex gap-2" style={{ marginTop: 16 }}>
-          <button type="button" className="btn" onClick={fetchLoad}>Try again</button>
-          <a className="btn btn--quiet" href={href("/")}>Back to loads</a>
-        </div>
-      </div>
-    );
+  if (error) {
+    return (<><TopBar current={section} /><main className="page"><ErrorBox title={`${loadId} did not load.`} onRetry={reload}>{error}</ErrorBox></main></>);
+  }
+  if (!load) {
+    return (<><TopBar current={section} /><ThreePane loadId={loadId} tab={tab}><Loading rows={6} /></ThreePane></>);
   }
 
-  if (!load) return <LoadingDetail loadId={loadId} />;
+  if (tab === "call") {
+    const task = load.tasks.find((t) => t.id === params.get("task")) ?? load.tasks.find((t) => t.status !== "resolved") ?? load.tasks[0];
+    if (!task) { go(`/loads/${loadId}/followups`); return null; }
+    return (<><TopBar current="followups" /><CallPage key={task.id} load={load} task={task} onLoad={setLoad} /></>);
+  }
 
-  const s = load.summary;
-  const task = load.tasks.find((t) => t.id === callTask) ?? null;
-  const waiting = load.tasks.some((t) => ["calling", "waiting_document", "retry"].includes(t.status));
+  const rows = lineItems(load);
+  const firstHeld = rows.findIndex((r) => r.status === "held");
+  const line = params.get("line") ?? (rows.length ? `${rows[Math.max(firstHeld, 0)].kind}-${Math.max(firstHeld, 0)}` : "");
+  const view = (params.get("view") as "both" | "customer" | "carrier") || "both";
+  const pickLine = (k: string, v?: string) => go(`/loads/${loadId}/lines`, { line: k, view: v && v !== "both" ? v : null });
+  const field = params.get("field");
+
+  const [main, side] =
+    tab === "lines" ? [<LinesMain load={load} selected={line} view={view} onSelect={pickLine} />, <LineSide load={load} selected={line} />]
+    : tab === "docs" ? [<DocsMain load={load} file={file} field={field} text={doc.text} error={doc.error} />, <DocsSide load={load} file={file} field={field} text={doc.text} />]
+    : tab === "followups" ? [<LoadTasksMain load={load} />, <OverviewSide load={load} />]
+    : tab === "packet" ? [<PacketMain load={load} />, <PacketSide load={load} />]
+    : [<OverviewMain load={load} resolving={params.get("resolve")} onLoad={setLoad} />, <OverviewSide load={load} />];
 
   return (
-    <div className="stack">
-      <nav aria-label="Breadcrumb" className="muted" style={{ fontSize: "var(--text-xs)" }}>
-        <a href={href("/")}>Loads</a> / <span className="mono">{s.load_id}</span>
-      </nav>
-
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="mono">{s.load_id}</h1>
-            <LoadChip s={s} waiting={waiting} />
-          </div>
-          <p className="muted" style={{ marginTop: 4 }}>
-            {s.customer ?? "Unknown customer"}, hauled by {s.carrier ?? "unknown carrier"}
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          {s.at_risk > 0 && (
-            <p>
-              <span className="muted">Held up </span>
-              <span className="figure neg">{money(s.at_risk)}</span>
-            </p>
-          )}
-          <a className="btn" href={api.packetUrl(s.load_id)} target="_blank" rel="noreferrer">
-            Download audit packet
-          </a>
-        </div>
-      </div>
-
-      <div className="detail-grid">
-        <ExceptionList
-          load={load}
-          activeCode={activeCode}
-          onEvidence={showEvidence}
-          onCall={(taskId) => go(`/loads/${s.load_id}`, { call: taskId })}
-          onResolved={setLoad}
-        />
-        <DocumentsPanel load={load} focus={focus} onFocus={setFocus} />
-        <div className="col-money stack">
-          <MoneyPanel load={load} />
-          <CallHistory load={load} />
-          <AuditTimeline events={load.audit} />
-        </div>
-      </div>
-
-      {task && (
-        <CallDrawer
-          task={task}
-          load={load}
-          onLoad={setLoad}
-          onClose={() => { go(`/loads/${s.load_id}`); fetchLoad(); }}
-        />
-      )}
-    </div>
-  );
-}
-
-function LoadingDetail({ loadId }: { loadId: string }) {
-  return (
-    <div className="stack" aria-busy="true" aria-label={`Loading ${loadId}`}>
-      <h1 className="mono">{loadId}</h1>
-      <div className="detail-grid">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="panel panel-body stack">
-            <span className="skeleton" style={{ width: "60%" }} />
-            <span className="skeleton" />
-            <span className="skeleton" style={{ width: "80%" }} />
-          </div>
-        ))}
-      </div>
-    </div>
+    <>
+      <TopBar current={section} />
+      <ThreePane loadId={loadId} tab={tab} side={side}>
+        <LoadHeader load={load} tab={tab} />
+        {main}
+      </ThreePane>
+    </>
   );
 }
