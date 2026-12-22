@@ -3,6 +3,7 @@
     browser ──HTTP──▶ routes.py ──▶ service.py / resolve.py / packet.py ──▶ store (SQLite)
 
     /api/health   /api/demo/reset   /api/upload   /api/loads[/{id}[/documents|/exceptions|/packet.pdf]]
+    /api/followups   /api/loads/{id}/documents/{f}/text   (Sprint A, app/api/views.py)
     /api/personas   /api/tasks/{id}/calls   /api/calls/{id}/turn|end   /api/tasks/{id}/simulate
     /api/tasks/{id}/earshot   /api/integrations/earshot/events   (app/integrations/earshot.py)
 """
@@ -18,7 +19,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from app import config
-from app.api import service
+from app.api import service, views
 from app.demo import reset_demo
 from app.followup.resolve import resolve_manually
 from app.integrations import earshot
@@ -92,6 +93,21 @@ def document(load_id: str, filename: str) -> Response:
         raise HTTPException(404, f"no document {filename}")
     media = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     return Response(data, media_type=media, headers={"Content-Disposition": f'inline; filename="{filename}"'})
+
+
+@router.get("/loads/{load_id}/documents/{filename}/text")
+def document_text(load_id: str, filename: str) -> dict:
+    """The file as Continuity read it: numbered lines per page, and the line each field came from."""
+    out = views.document_text(get_store(), _load(load_id), filename)
+    if out is None:
+        raise HTTPException(404, f"no document {filename}")
+    return out
+
+
+@router.get("/followups")
+def followups() -> list[dict]:
+    """Every follow-up task on every load, open ones first."""
+    return views.followups(get_store())
 
 
 @router.post("/loads/{load_id}/exceptions/{code}/resolve")

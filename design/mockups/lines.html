@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LD-1042 line items, Continuity</title>
+<meta name="description" content="Every invoice and carrier pay line for one load with its source, quote, margin and rule checks.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="loads.html">Continuity</a>
+  <nav aria-label="Main"><a href="loads.html" aria-current="page">Loads</a><a href="followups.html">Follow-ups<span class="count num">4</span></a><a href="packet.html">Packets</a></nav>
+  <span class="grow"></span>
+  <label class="visually-hidden" for="q">Search loads</label>
+  <input id="q" class="search" placeholder="Search loads, carriers, people">
+  <a class="pill go sm" href="upload.html">Upload a load</a>
+</header>
+<div class="app three">
+<aside class="queue" aria-label="Loads this week"><h2><span>This week</span><span class="num">5 loads</span></h2><a href="lines.html" aria-current="true"><span class="id">LD-1042</span><span class="amt">$540</span><span class="sub">Joliet to Dallas</span><span class="sub">2 to confirm</span></a><a href="lines.html"><span class="id">LD-1044</span><span class="amt">$612</span><span class="sub">Aurora to Atlanta</span><span class="sub">needs a person</span></a><a href="lines.html"><span class="id">LD-1046</span><span class="amt">$132</span><span class="sub">Joliet to Kansas City</span><span class="sub">calling now</span></a><a href="lines.html"><span class="id">LD-1043</span><span class="amt">$2,980</span><span class="sub">Gary to Memphis</span><span class="sub">ready to bill</span></a><a href="lines.html"><span class="id">LD-1045</span><span class="amt">$1,860</span><span class="sub">Elgin to Columbus</span><span class="sub">ready to bill</span></a></aside>
+<main class="main">
+  <div class="lhead">
+  <div><h1>Joliet, IL to Dallas, TX</h1><p>LD-1042 for Hartwell Foods, hauled by Prairie Line Carriers, delivered Tuesday 16 December at 12:10</p></div>
+  <div style="display:flex;gap:var(--space-xs)"><a class="pill soft sm" href="packet.html">Audit packet</a><button class="pill go sm">Bill $3,420 now</button></div>
+</div>
+  <nav class="tabs" aria-label="Load sections"><a href="load.html">Overview</a><a href="lines.html" aria-current="page">Line items</a><a href="docs.html">Documents</a><a href="call.html">Follow-ups</a><a href="packet.html">Audit packet</a></nav>
+  <div class="figs">
+    <div class="fig"><span>Customer invoice</span><b>$3,960</b><span>$3,420 ready now</span></div>
+    <div class="fig"><span>Carrier pay</span><b>$3,470</b><span>$2,930 ready now</span></div>
+    <div class="fig"><span>Margin</span><b>$490</b><span>12.4 percent</span></div>
+    <div class="fig"><span>Held</span><b class="a">$540</b><span>2 lines</span></div>
+  </div>
+  <section class="sec">
+    <div class="sechead"><h2>Line items</h2><div style="display:flex;gap:var(--space-2xs)"><button class="pill soft sm">Side by side</button><button class="pill quiet sm">Customer invoice</button><button class="pill quiet sm">Carrier pay</button><button class="pill quiet sm">Add a line</button></div></div>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Line and source</th><th class="num">Bill customer</th><th class="num">Pay carrier</th><th class="num">Margin</th><th>Status</th></tr></thead>
+      <tbody><tr><td><b style="font-weight:500">Linehaul</b><span class="sub">Flat, 1. Load record, rate con p. 1</span></td><td class="num big">$3,150.00</td><td class="num big">$2,700.00</td><td class="num">$450.00</td><td><span class="tag ok">Matched</span></td></tr><tr><td><b style="font-weight:500">Fuel surcharge</b><span class="sub">Flat, 1. Load record, rate con p. 1</span></td><td class="num big">$270.00</td><td class="num big">$230.00</td><td class="num">$40.00</td><td><span class="tag ok">Matched</span></td></tr><tr class="lit"><td><b style="font-weight:500">Detention</b><span class="sub">Hourly, $75, 4 h. POD p. 1, rate con p. 2</span></td><td class="num big">$300.00</td><td class="num big">$300.00</td><td class="num">$0.00</td><td><span class="tag held">Confirmed, not applied</span></td></tr><tr class="lit"><td colspan="5" style="padding-top:0"><figure class="quote" style="margin:0"><blockquote>“Detention $75.00/hr after 2 hrs free”</blockquote><figcaption>Rate confirmation, page 2, line 14. Confirmed by Chris Malone on the call at 14:12: “Okay fine, $300 works.”</figcaption></figure></td></tr><tr><td><b style="font-weight:500">Lumper</b><span class="sub">Pass-through, 1. Carrier invoice</span></td><td class="num big">$240.00</td><td class="num big">$240.00</td><td class="num">$0.00</td><td><span class="tag held">Receipt missing</span></td></tr></tbody>
+      <tfoot><tr><td>Total</td><td class="num big">$3,960.00</td><td class="num big">$3,470.00</td><td class="num">$490.00</td><td></td></tr></tfoot>
+    </table></div>
+  </section>
+  <section class="sec"><div class="sechead"><h2>Rule checks</h2><span class="small muted">The rules decide. The AI only reads the documents.</span></div>
+    <ul class="list"><li><span>All required documents are here<span class="sub small muted" style="display:block">Rate con, POD and load record found</span></span><span class="tag ok">Passed</span></li><li><span>The load was delivered<span class="sub small muted" style="display:block">POD dated Dec 16, 12:10</span></span><span class="tag ok">Passed</span></li><li><span>The POD is signed<span class="sub small muted" style="display:block">Signed by R. Diaz, receiving</span></span><span class="tag ok">Passed</span></li><li><span>No overage, shortage or damage noted<span class="sub small muted" style="display:block">POD remarks: none</span></span><span class="tag ok">Passed</span></li><li><span>Linehaul matches the load record<span class="sub small muted" style="display:block">$3,150.00 customer, $2,700.00 carrier</span></span><span class="tag ok">Passed</span></li><li><span>Delivery date matches<span class="sub small muted" style="display:block">Dec 16 on POD and load record</span></span><span class="tag ok">Passed</span></li><li><span>Lumper was agreed and has a receipt<span class="sub small muted" style="display:block">No receipt attached</span></span><span class="tag held">Held</span></li><li><span>Detention has evidence and fits the rate con<span class="sub small muted" style="display:block">6 h 05 m at receiver, 2 h free, confirmed on the call</span></span><span class="tag held">Held</span></li></ul>
+  </section>
+  <p class="note">Sample loads, people and amounts. All made up.</p>
+</main>
+<aside class="side" aria-label="Selected line">
+  <div class="callhead"><h2 style="font-size:var(--text-lg)">Detention</h2><span class="tag held">Confirmed, not applied</span></div>
+  <div class="panel" style="gap:var(--space-sm)">
+    <h3 style="font-size:var(--text-md)">How $300 was worked out</h3>
+    <dl class="kv"><dt>Arrived at receiver</dt><dd class="num">06:05</dd><dt>Departed</dt><dd class="num">12:10</dd><dt>Time on site</dt><dd class="num">6 h 05 m</dd><dt>Free time, rate con</dt><dd class="num">2 h</dd><dt>Billable, whole hours</dt><dd class="num">4 h</dd><dt>Rate</dt><dd class="num">$75.00 an hour</dd><dt><b style="font-weight:500;color:var(--color-ink)">Amount</b></dt><dd class="num"><b style="font-weight:500">$300.00</b></dd></dl>
+  </div>
+  <h3 style="font-size:var(--text-md)">Evidence</h3>
+  <figure class="quote" style="margin:0"><blockquote>“In 06:05, Out 12:10”</blockquote><figcaption>Proof of delivery, page 1, read by OCR at 96 percent confidence</figcaption></figure>
+  <figure class="quote" style="margin:0"><blockquote>“Detention $75.00/hr after 2 hrs free”</blockquote><figcaption>Rate confirmation, page 2, line 14</figcaption></figure>
+  <figure class="quote" style="margin:0"><blockquote>“Okay fine, $300 works.”</blockquote><figcaption>Chris Malone, Prairie Line, on the call at 14:12</figcaption></figure>
+  <h3 style="font-size:var(--text-md)">History</h3>
+  <ul class="list"><li><span>Read from POD</span><span class="muted num">09:14</span></li><li><span>Held by the detention rule</span><span class="muted num">09:14</span></li><li><span>Confirmed on the call</span><span class="muted num">14:12</span></li></ul>
+  <div style="display:flex;gap:var(--space-xs);flex-wrap:wrap"><button class="pill go sm">Apply $300</button><button class="pill soft sm">Edit amount</button><button class="pill quiet sm">Mark disputed</button></div>
+</aside>
+</div>
+<script src="stack.js"></script>
+</body>
+</html>

@@ -88,14 +88,14 @@ def test_list_loads(client):
     loads = client.get("/api/loads").json()
     assert len(loads) == 5
     keys = {"load_id", "customer", "carrier", "status", "open_exceptions", "open_tasks", "customer_total",
-            "carrier_total", "margin", "at_risk", "updated_at"}
+            "carrier_total", "margin", "at_risk", "held_total", "ready_total", "updated_at"}
     assert all(set(x) == keys for x in loads)
 
 
 def test_detail_shape(client):
     d = client.get("/api/loads/LD-1042").json()
     assert set(d) == {"summary", "exceptions", "customer_invoice", "carrier_pay", "documents", "tasks", "calls",
-                      "audit"}
+                      "audit", "line_items", "checks", "activity"}
     exc = d["exceptions"][0]
     assert set(exc) == {"code", "severity", "message", "evidence", "follow_up", "resolved", "resolution", "task_id"}
     assert {e["code"] for e in d["exceptions"]} == {"OSD_NOTED", "DETENTION_OVERCLAIMED"}

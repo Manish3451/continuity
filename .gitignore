@@ -13,3 +13,6 @@ backend/static/
 frontend/dist/
 frontend/.hallmark/
 backend/data/*.json
+
+# Hallmark design log (local)
+.hallmark/

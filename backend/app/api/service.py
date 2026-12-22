@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app import config
+from app.api import views
 from app.extraction.extract import extract
 from app.extraction.parsers import ParseError, parse_file
 from app.extraction.scope import keyword_scope
@@ -30,9 +31,11 @@ from app.store import DocRecord, LoadState, Store
 # ---------- uploads ----------
 
 
-def _file_entry(filename: str, doc_type: str, in_scope: bool, classifier: str, errors: list[str]) -> dict:
+def _file_entry(filename: str, doc_type: str, in_scope: bool, classifier: str, errors: list[str],
+                parser: str = "", scope_score: float | None = None, fields: int = 0, pages: int = 0) -> dict:
+    """One row per uploaded file: what it is, how it was read, and anything that went wrong."""
     return {"filename": filename, "doc_type": doc_type, "in_scope": in_scope, "classifier": classifier,
-            "errors": errors}
+            "errors": errors, "parser": parser, "scope_score": scope_score, "fields": fields, "pages": pages}
 
 
 def _state_for(store: Store, load_id: str, demo: bool) -> LoadState:
@@ -62,10 +65,12 @@ def ingest(store: Store, files: dict[str, bytes], demo: bool = False, actor: str
         scope = keyword_scope(doc)
         if not scope.keep:
             out["dropped"].append(name)
-            out["files"].append(_file_entry(name, scope.doc_type, False, scope.classifier, []))
+            out["files"].append(_file_entry(name, scope.doc_type, False, scope.classifier, [],
+                                            doc.parser, scope.in_scope, 0, len(doc.pages)))
             continue
         ex = extract(doc, scope.doc_type, mode=mode)
-        out["files"].append(_file_entry(name, scope.doc_type, True, scope.classifier, list(ex.errors)))
+        out["files"].append(_file_entry(name, scope.doc_type, True, scope.classifier, list(ex.errors),
+                                        doc.parser, scope.in_scope, len(ex.fields), len(doc.pages)))
         if not ex.records:
             out["unassigned"].append(name)
             continue
@@ -108,6 +113,7 @@ def summary(state: LoadState) -> dict:
         "carrier_total": r.carrier_total if r else 0.0,
         "margin": r.margin if r else 0.0,
         "at_risk": customer_total if status == "exceptions" else 0.0,
+        **views.money(state),  # held_total, ready_total: only the lines that are really blocked
         "updated_at": state.updated_at.isoformat(),
     }
 
@@ -143,6 +149,9 @@ def detail(state: LoadState) -> dict:
         "tasks": [t.model_dump(mode="json") for t in state.tasks],
         "calls": [c.model_dump(mode="json") for c in state.calls],
         "audit": [a.model_dump(mode="json") for a in state.audit],
+        "line_items": views.line_items(state),
+        "checks": views.checks(state),
+        "activity": views.activity(state),
     }
 
 

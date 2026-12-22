@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload a load, Continuity</title>
+<meta name="description" content="Drop a load's documents; each file is sorted, read and checked, with progress and errors shown per file.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="loads.html">Continuity</a>
+  <nav aria-label="Main"><a href="loads.html" aria-current="page">Loads</a><a href="followups.html">Follow-ups<span class="count num">4</span></a><a href="packet.html">Packets</a></nav>
+  <span class="grow"></span>
+  <label class="visually-hidden" for="q">Search loads</label>
+  <input id="q" class="search" placeholder="Search loads, carriers, people">
+  <a class="pill go sm" href="upload.html">Upload a load</a>
+</header>
+<main class="page" style="max-width:960px">
+  <div><h1 style="font-size:var(--text-2xl)">Upload a load</h1><p class="muted" style="margin-top:var(--space-2xs)">Drop the rate con, POD, receipts and your load export. Continuity sorts and reads them.</p></div>
+  <label class="light" style="min-height:180px;display:flex;align-items:center;justify-content:center;cursor:pointer"><canvas id="water" aria-hidden="true"></canvas>
+    <span class="panel" style="position:relative;padding:var(--space-md) var(--space-lg);flex-direction:row;align-items:center;gap:var(--space-md)"><span>Drop files here, or</span><span class="pill go sm">Choose files</span></span>
+    <input type="file" multiple class="visually-hidden">
+  </label>
+  <section class="sec"><div class="sechead"><h2>LD-1048, 5 files</h2><span class="small muted">PDF, JPG, PNG, CSV or XLSX</span></div>
+    <ul class="list"><li style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 120px;gap:var(--space-md);align-items:center"><span><b style="font-weight:500">rate_con_LD-1048.pdf</b><span class="sub small muted" style="display:block">Rate confirmation</span></span><span class="muted">Text layer</span><span><span style="display:block;height:4px;border-radius:2px;background:var(--color-paper-3)"><span style="display:block;height:4px;border-radius:2px;width:100%;background:var(--color-accent)"></span></span><span class="small muted">11 fields</span></span><span class="tag ok" style="justify-self:end">Done</span></li><li style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 120px;gap:var(--space-md);align-items:center"><span><b style="font-weight:500">pod_LD-1048.jpg</b><span class="sub small muted" style="display:block">Proof of delivery</span></span><span class="muted">OCR on the scan</span><span><span style="display:block;height:4px;border-radius:2px;background:var(--color-paper-3)"><span style="display:block;height:4px;border-radius:2px;width:100%;background:var(--color-accent)"></span></span><span class="small muted">6 fields</span></span><span class="tag ok" style="justify-self:end">Done</span></li><li style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 120px;gap:var(--space-md);align-items:center"><span><b style="font-weight:500">detention_receipt.pdf</b><span class="sub small muted" style="display:block">Detention receipt</span></span><span class="muted">OCR on the scan</span><span><span style="display:block;height:4px;border-radius:2px;background:var(--color-paper-3)"><span style="display:block;height:4px;border-radius:2px;width:62%;background:var(--color-accent)"></span></span><span class="small muted">reading page 1</span></span><span class="tag held" style="justify-self:end">Reading</span></li><li style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 120px;gap:var(--space-md);align-items:center"><span><b style="font-weight:500">loads_export.csv</b><span class="sub small muted" style="display:block">Load record</span></span><span class="muted">Spreadsheet</span><span><span style="display:block;height:4px;border-radius:2px;background:var(--color-paper-3)"><span style="display:block;height:4px;border-radius:2px;width:100%;background:var(--color-accent)"></span></span><span class="small muted">7 fields</span></span><span class="tag ok" style="justify-self:end">Done</span></li>
+      <li style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) 120px;gap:var(--space-md);align-items:center"><span><b style="font-weight:500">IMG_2207.jpg</b><span class="sub small muted" style="display:block">Probably a lumper receipt</span></span><span class="error" style="padding:var(--space-xs) var(--space-md)">The photo is too dark to read. Take it again in better light.</span><button class="pill soft sm" style="justify-self:end">Replace</button></li>
+    </ul>
+  </section>
+  <section class="sec"><h2>Left out</h2><ul class="list"><li><span>holiday_schedule.pdf<span class="sub small muted" style="display:block">Not a freight document, 4 percent sure it is</span></span><button class="pill quiet sm">Include anyway</button></li></ul></section>
+  <div style="display:flex;gap:var(--space-xs)"><button class="pill go" disabled>Check the load</button><span class="small muted" style="align-self:center">Ready when all files are read</span></div>
+  <p class="note">Sample loads, people and amounts. All made up.</p>
+</main>
+<script src="water.js"></script>
+<script src="stack.js"></script>
+</body>
+</html>

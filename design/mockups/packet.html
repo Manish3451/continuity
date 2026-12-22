@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LD-1042 audit packet, Continuity</title>
+<meta name="description" content="Preview of the audit packet for one load: summary, invoice and every piece of evidence, before sending it to the customer.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="loads.html">Continuity</a>
+  <nav aria-label="Main"><a href="loads.html">Loads</a><a href="followups.html">Follow-ups<span class="count num">4</span></a><a href="packet.html" aria-current="page">Packets</a></nav>
+  <span class="grow"></span>
+  <label class="visually-hidden" for="q">Search loads</label>
+  <input id="q" class="search" placeholder="Search loads, carriers, people">
+  <a class="pill go sm" href="upload.html">Upload a load</a>
+</header>
+<div class="app three">
+<aside class="queue" aria-label="Loads this week"><h2><span>This week</span><span class="num">5 loads</span></h2><a href="packet.html" aria-current="true"><span class="id">LD-1042</span><span class="amt">$540</span><span class="sub">Joliet to Dallas</span><span class="sub">2 to confirm</span></a><a href="packet.html"><span class="id">LD-1044</span><span class="amt">$612</span><span class="sub">Aurora to Atlanta</span><span class="sub">needs a person</span></a><a href="packet.html"><span class="id">LD-1046</span><span class="amt">$132</span><span class="sub">Joliet to Kansas City</span><span class="sub">calling now</span></a><a href="packet.html"><span class="id">LD-1043</span><span class="amt">$2,980</span><span class="sub">Gary to Memphis</span><span class="sub">ready to bill</span></a><a href="packet.html"><span class="id">LD-1045</span><span class="amt">$1,860</span><span class="sub">Elgin to Columbus</span><span class="sub">ready to bill</span></a></aside>
+<main class="main">
+  <div class="lhead">
+  <div><h1>Joliet, IL to Dallas, TX</h1><p>LD-1042 for Hartwell Foods, hauled by Prairie Line Carriers, delivered Tuesday 16 December at 12:10</p></div>
+  <div style="display:flex;gap:var(--space-xs)"><a class="pill soft sm" href="packet.html">Audit packet</a><button class="pill go sm">Bill $3,420 now</button></div>
+</div>
+  <nav class="tabs" aria-label="Load sections"><a href="load.html">Overview</a><a href="lines.html">Line items</a><a href="docs.html">Documents</a><a href="call.html">Follow-ups</a><a href="packet.html" aria-current="page">Audit packet</a></nav>
+  <div class="sechead"><h2>Packet preview, 7 pages</h2><span class="small muted">Rebuilt at 14:12 after the call</span></div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-lg)">
+    <div style="background:var(--color-light);border-radius:6px;box-shadow:var(--shadow-card);aspect-ratio:8.5/11;padding:var(--space-md);font-size:var(--text-xs);display:flex;flex-direction:column;gap:var(--space-2xs);overflow:hidden"><b style="font-family:var(--font-display);font-size:var(--text-md);font-weight:400">LD-1042 audit</b><span>Joliet, IL to Dallas, TX</span><span class="muted">Hartwell Foods</span><span style="margin-top:auto">Total $3,960.00</span><span class="muted">8 checks, 2 confirmed by call</span></div>
+    <div style="background:var(--color-light);border-radius:6px;box-shadow:var(--shadow-card);aspect-ratio:8.5/11;padding:var(--space-md);font-size:var(--text-xs);display:flex;flex-direction:column;gap:var(--space-2xs);overflow:hidden"><b style="font-weight:500">Invoice</b><span>Linehaul $3,150.00</span><span>Fuel $270.00</span><span>Detention $300.00</span><span>Lumper $240.00</span><span style="margin-top:auto;font-weight:500">$3,960.00</span></div>
+    <div style="background:var(--color-light);border-radius:6px;box-shadow:var(--shadow-card);aspect-ratio:8.5/11;padding:var(--space-md);font-size:var(--text-xs);display:flex;flex-direction:column;gap:var(--space-2xs);overflow:hidden"><b style="font-weight:500">Detention evidence</b><span>POD in 06:05, out 12:10</span><span>Rate con $75/h, 2 h free</span><span class="muted" style="margin-top:auto">“Okay fine, $300 works.” Chris Malone, Dec 19, 14:12</span></div>
+    <div style="background:var(--color-light);border-radius:6px;box-shadow:var(--shadow-card);aspect-ratio:8.5/11;padding:var(--space-md);font-size:var(--text-xs);display:flex;flex-direction:column;gap:var(--space-2xs);overflow:hidden"><b style="font-weight:500">Proof of delivery</b><span class="muted">Scan, page 1</span><span style="flex:1;border-radius:4px;background:var(--color-paper-3)"></span></div>
+  </div>
+  <span class="small muted">Then the rate confirmation (2 pages) and the call transcript.</span>
+  <p class="note">Sample loads, people and amounts. All made up.</p>
+</main>
+<aside class="side" aria-label="Send">
+  <h2 style="font-size:var(--text-lg)">Send to Hartwell Foods</h2>
+  <ul class="list"><li><span>Summary and invoice</span><span class="tag ok">Included</span></li><li><span>Rate confirmation</span><span class="tag ok">Included</span></li><li><span>POD scan</span><span class="tag ok">Included</span></li><li><span>Detention call transcript</span><span class="tag ok">Included</span></li><li><span>Lumper receipt</span><span class="tag held">Waiting</span></li></ul>
+  <label class="small muted" for="to">Send to</label>
+  <input id="to" class="search" style="width:100%" value="ap@hartwellfoods.example">
+  <button class="pill go" disabled>Send packet</button>
+  <span class="small muted">Sending opens once the lumper receipt arrives, or send now without the lumper line.</span>
+  <button class="pill soft">Send without lumper, $3,720</button>
+  <button class="pill quiet">Download PDF</button>
+</aside>
+</div>
+<script src="stack.js"></script>
+</body>
+</html>

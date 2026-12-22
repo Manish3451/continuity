@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LD-1042 documents, Continuity</title>
+<meta name="description" content="A document page with every field Continuity read highlighted, beside the list of fields and how sure it is of each.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="loads.html">Continuity</a>
+  <nav aria-label="Main"><a href="loads.html" aria-current="page">Loads</a><a href="followups.html">Follow-ups<span class="count num">4</span></a><a href="packet.html">Packets</a></nav>
+  <span class="grow"></span>
+  <label class="visually-hidden" for="q">Search loads</label>
+  <input id="q" class="search" placeholder="Search loads, carriers, people">
+  <a class="pill go sm" href="upload.html">Upload a load</a>
+</header>
+<div class="app three">
+<aside class="queue" aria-label="Loads this week"><h2><span>This week</span><span class="num">5 loads</span></h2><a href="docs.html" aria-current="true"><span class="id">LD-1042</span><span class="amt">$540</span><span class="sub">Joliet to Dallas</span><span class="sub">2 to confirm</span></a><a href="docs.html"><span class="id">LD-1044</span><span class="amt">$612</span><span class="sub">Aurora to Atlanta</span><span class="sub">needs a person</span></a><a href="docs.html"><span class="id">LD-1046</span><span class="amt">$132</span><span class="sub">Joliet to Kansas City</span><span class="sub">calling now</span></a><a href="docs.html"><span class="id">LD-1043</span><span class="amt">$2,980</span><span class="sub">Gary to Memphis</span><span class="sub">ready to bill</span></a><a href="docs.html"><span class="id">LD-1045</span><span class="amt">$1,860</span><span class="sub">Elgin to Columbus</span><span class="sub">ready to bill</span></a></aside>
+<main class="main">
+  <div class="lhead">
+  <div><h1>Joliet, IL to Dallas, TX</h1><p>LD-1042 for Hartwell Foods, hauled by Prairie Line Carriers, delivered Tuesday 16 December at 12:10</p></div>
+  <div style="display:flex;gap:var(--space-xs)"><a class="pill soft sm" href="packet.html">Audit packet</a><button class="pill go sm">Bill $3,420 now</button></div>
+</div>
+  <nav class="tabs" aria-label="Load sections"><a href="load.html">Overview</a><a href="lines.html">Line items</a><a href="docs.html" aria-current="page">Documents</a><a href="call.html">Follow-ups</a><a href="packet.html">Audit packet</a></nav>
+  <div style="display:flex;gap:var(--space-2xs);flex-wrap:wrap"><button class="pill soft sm">Rate confirmation</button><button class="pill quiet sm">Proof of delivery</button><button class="pill quiet sm">Detention receipt</button><button class="pill quiet sm">Load record</button></div>
+  <div class="panel" style="max-width:680px;padding:var(--space-xl);gap:var(--space-sm);font-size:var(--text-sm)">
+    <div class="callhead"><b style="font-family:var(--font-display);font-size:var(--text-xl);font-weight:400">Lakeside Logistics, carrier rate confirmation</b><span class="muted">Page 1 of 2</span></div>
+    <span class="muted">Load LD-1042, issued Dec 12</span>
+    <dl class="kv" style="margin-top:var(--space-md)">
+      <dt>Carrier</dt><dd><mark style="background:var(--color-accent-soft);color:inherit;padding:0 var(--space-2xs);border-radius:4px">Prairie Line Carriers, MC 884213</mark></dd>
+      <dt>Dispatcher</dt><dd><mark style="background:var(--color-accent-soft);color:inherit;padding:0 var(--space-2xs);border-radius:4px">Chris Malone, (555) 010-4477</mark></dd>
+      <dt>Pickup</dt><dd><mark style="background:var(--color-accent-soft);color:inherit;padding:0 var(--space-2xs);border-radius:4px">Joliet, IL, Dec 15, 07:00</mark></dd>
+      <dt>Delivery</dt><dd><mark style="background:var(--color-accent-soft);color:inherit;padding:0 var(--space-2xs);border-radius:4px">Dallas, TX, Dec 16, 06:00</mark></dd>
+      <dt>Equipment</dt><dd>53 ft dry van, 42,180 lb</dd>
+      <dt>Line Haul Rate</dt><dd><mark style="background:var(--color-accent-soft);color:inherit;padding:0 var(--space-2xs);border-radius:4px">$2,700.00 flat</mark></dd>
+      <dt>Fuel Surcharge</dt><dd><mark style="background:var(--color-accent-soft);color:inherit;padding:0 var(--space-2xs);border-radius:4px">$230.00</mark></dd>
+      <dt>Lumper</dt><dd>Not included</dd>
+    </dl>
+    <p class="muted" style="margin-top:var(--space-md)">Accessorials on page 2. Carrier must send a signed POD within 48 hours of delivery.</p>
+  </div>
+  <p class="note">Sample loads, people and amounts. All made up.</p>
+</main>
+<aside class="side" aria-label="Fields read">
+  <h2 style="font-size:var(--text-lg)">11 fields read</h2>
+  <dl class="kv"><dt>Read with</dt><dd>Text layer, 0.4 s</dd><dt>Freight document</dt><dd>Yes, 97 percent sure</dd><dt>Pages</dt><dd>2</dd></dl>
+  <div class="scroll"><table class="stack"><thead><tr><th>Field</th><th>Value</th><th class="num">Sure</th></tr></thead><tbody>
+    <tr><td>Carrier</td><td>Prairie Line Carriers</td><td class="num">99</td></tr>
+    <tr><td>MC number</td><td>884213</td><td class="num">99</td></tr>
+    <tr><td>Dispatcher</td><td>Chris Malone</td><td class="num">98</td></tr>
+    <tr><td>Phone</td><td>(555) 010-4477</td><td class="num">98</td></tr>
+    <tr><td>Pickup</td><td>Joliet, Dec 15</td><td class="num">97</td></tr>
+    <tr><td>Delivery</td><td>Dallas, Dec 16</td><td class="num">97</td></tr>
+    <tr><td>Linehaul</td><td>$2,700.00</td><td class="num">99</td></tr>
+    <tr><td>Fuel</td><td>$230.00</td><td class="num">99</td></tr>
+    <tr class="lit"><td>Detention</td><td>$75/h after 2 h</td><td class="num">94</td></tr>
+    <tr><td>Lumper</td><td>Not included</td><td class="num">91</td></tr>
+  </tbody></table></div>
+  <span class="small muted">Every value is checked against a quote that exists in the file. Click a row to see it on the page.</span>
+</aside>
+</div>
+<script src="stack.js"></script>
+</body>
+</html>

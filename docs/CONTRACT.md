@@ -62,6 +62,8 @@ Frontend is served by the backend at `/` from `backend/static/` (SPA fallback to
 | GET `/api/loads` | | `LoadSummary[]` |
 | GET `/api/loads/{load_id}` | | `LoadDetail` |
 | GET `/api/loads/{load_id}/documents/{filename}` | | the original file bytes (for preview) |
+| GET `/api/loads/{load_id}/documents/{filename}/text` | | `DocumentText`: the file as Continuity read it (Sprint A) |
+| GET `/api/followups` | | `FollowUpRow[]`: every task on every load, open first (Sprint A) |
 | POST `/api/loads/{load_id}/exceptions/{code}/resolve` | `{"note": str, "user": str}` | `LoadDetail` |
 | GET `/api/loads/{load_id}/packet.pdf` | | audit packet PDF |
 | GET `/api/personas` | | `[{"id","description"}]` |
@@ -75,10 +77,12 @@ Frontend is served by the backend at `/` from `backend/static/` (SPA fallback to
 Shapes:
 ```
 BatchSummary  = {"loads": LoadSummary[], "dropped": str[], "unassigned": str[],
-                 "files": [{"filename","doc_type","in_scope","classifier","errors": str[]}]}
+                 "files": [{"filename","doc_type","in_scope","classifier","errors": str[],
+                            "parser", "scope_score": float|null, "fields": int, "pages": int}]}
 LoadSummary   = {"load_id","customer","carrier","status": "ready_to_bill"|"exceptions",
                  "open_exceptions": int, "open_tasks": int, "customer_total","carrier_total","margin",
                  "at_risk": float,   # money held up by open BLOCK exceptions (customer total if blocked)
+                 "held_total": float, "ready_total": float,   # per line: only the lines really blocked
                  "updated_at"}
 LoadDetail    = {"summary": LoadSummary,
                  "exceptions": [{"code","severity","message","evidence","follow_up",
@@ -87,8 +91,21 @@ LoadDetail    = {"summary": LoadSummary,
                  "documents": [{"filename","doc_type","parser","in_scope","classifier",
                                 "fields": {name: {"value","source","evidence": {"page","line","quote"}|null}},
                                 "errors": str[]}],
-                 "tasks": FollowUpTask[], "calls": CallRecord[], "audit": AuditEvent[]}
+                 "tasks": FollowUpTask[], "calls": CallRecord[], "audit": AuditEvent[],
+                 "line_items": LineItem[], "checks": Check[], "activity": [{"at","actor","action","text"}]}
+LineItem      = {"kind": "linehaul"|"detention"|"lumper"|"other",
+                 "customer": {"description","amount"}|null, "carrier": {"description","amount"}|null,
+                 "margin": float, "status": "ready"|"held"|"confirmed", "held_by": str[], "resolved_by": str|null,
+                 "evidence": [{"document","doc_type","field","value","page","line","quote"}],
+                 "confirmations": [{"type","quote","by","at","value"}]}
+Check         = {"rule","name","status": "passed"|"held"|"warning"|"resolved","codes": str[],"messages": str[]}
+FollowUpRow   = {"task_id","load_id","exception_code","ask","status","attempts","due","contact",
+                 "amount": float|null,"message","last_quote","created_at"}
+DocumentText  = {"filename","doc_type","parser","in_scope","pages": [{"number","needs_ocr",
+                 "lines": [{"number","text","confidence"}]}],"fields": [{"name","value","source","page","line","quote"}]}
 ```
+Which exception holds which line: `LINEHAUL_MISMATCH` → linehaul, `LUMPER_*` → lumper, `DETENTION_*` → detention,
+any other BLOCK → every line, WARN → nothing (app/api/views.py).
 Datetimes are ISO strings. Money is a number (USD).
 
 ## C: extraction E4 + E5 (the Azure alternative)

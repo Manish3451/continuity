@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live call, Continuity</title>
+<meta name="description" content="A follow-up call in progress: the transcript, the confirmation it captured, what is left to ask and the call controls.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="loads.html">Continuity</a>
+  <nav aria-label="Main"><a href="loads.html">Loads</a><a href="followups.html" aria-current="page">Follow-ups<span class="count num">4</span></a><a href="packet.html">Packets</a></nav>
+  <span class="grow"></span>
+  <label class="visually-hidden" for="q">Search loads</label>
+  <input id="q" class="search" placeholder="Search loads, carriers, people">
+  <a class="pill go sm" href="upload.html">Upload a load</a>
+</header>
+<div class="app three">
+<aside class="queue" aria-label="Loads this week"><h2><span>This week</span><span class="num">5 loads</span></h2><a href="call.html" aria-current="true"><span class="id">LD-1042</span><span class="amt">$540</span><span class="sub">Joliet to Dallas</span><span class="sub">2 to confirm</span></a><a href="call.html"><span class="id">LD-1044</span><span class="amt">$612</span><span class="sub">Aurora to Atlanta</span><span class="sub">needs a person</span></a><a href="call.html"><span class="id">LD-1046</span><span class="amt">$132</span><span class="sub">Joliet to Kansas City</span><span class="sub">calling now</span></a><a href="call.html"><span class="id">LD-1043</span><span class="amt">$2,980</span><span class="sub">Gary to Memphis</span><span class="sub">ready to bill</span></a><a href="call.html"><span class="id">LD-1045</span><span class="amt">$1,860</span><span class="sub">Elgin to Columbus</span><span class="sub">ready to bill</span></a></aside>
+<main class="main">
+  <div class="lhead"><div><h1>Call with Chris Malone</h1><p>Prairie Line Carriers, (555) 010-4477, about LD-1042</p></div><div style="display:flex;gap:var(--space-xs);align-items:center"><span class="tag live num">Live 01:42</span><button class="pill soft sm">Take over</button><button class="pill go sm">End call</button></div></div>
+  <div class="turns" style="max-width:720px">
+    <div class="turn"><span class="who">Assistant</span>Hi, this is an AI assistant calling for Lakeside Logistics about load LD-1042. Is this Chris?</div>
+    <div class="turn them"><span class="who">Chris</span>Yeah, this is Chris.</div>
+    <div class="turn"><span class="who">Assistant</span>Thanks. The POD shows six hours and five minutes at the receiver in Dallas. Two hours are free, then $75 an hour, so $300 in detention. Can you confirm that?</div>
+    <div class="turn them"><span class="who">Chris</span>Let me check. Okay fine, $300 works.</div>
+    <div class="turn"><span class="who">Assistant</span>Got it, $300 confirmed. One more thing: your invoice has a $240 lumper fee, but no receipt. Can you send it?</div>
+    <div class="turn them"><span class="who">Chris</span>I’ll send you the lumper receipt today.</div>
+  </div>
+  <p class="note">Sample loads, people and amounts. All made up.</p>
+</main>
+<aside class="side" aria-label="Call outcome">
+  <h2 style="font-size:var(--text-lg)">Captured on this call</h2>
+  <div class="confirm"><div class="row"><span>Detention accepted</span><span class="num">$300.00</span></div><blockquote>“Okay fine, $300 works.” at 01:38</blockquote><span class="small muted">Quote found in Chris’s turn. Amount matches the rule.</span><div style="display:flex;gap:var(--space-xs)"><button class="pill go sm">Apply to invoice</button><button class="pill quiet sm">Reject</button></div></div>
+  <div class="confirm"><div class="row"><span>Receipt will be sent</span><span class="num">$240.00</span></div><blockquote>“I’ll send you the lumper receipt today.” at 01:55</blockquote><span class="small muted">Waits for the file. Calls again at 17:00 if it has not arrived.</span></div>
+  <h3 style="font-size:var(--text-md)">What the assistant knows</h3>
+  <dl class="kv"><dt>POD times</dt><dd class="num">06:05 to 12:10</dd><dt>Free time</dt><dd>2 h</dd><dt>Rate</dt><dd>$75 an hour</dd><dt>Can accept</dt><dd>Detention, receipt promise</dd></dl>
+  <div style="display:flex;gap:var(--space-xs);flex-wrap:wrap"><button class="pill soft sm">Schedule callback</button><button class="pill soft sm">Send to a person</button></div>
+</aside>
+</div>
+<script src="stack.js"></script>
+</body>
+</html>

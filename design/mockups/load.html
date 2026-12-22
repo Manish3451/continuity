@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LD-1042 overview, Continuity</title>
+<meta name="description" content="One load: the held amount, what blocks billing, its documents and recent activity.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="loads.html">Continuity</a>
+  <nav aria-label="Main"><a href="loads.html" aria-current="page">Loads</a><a href="followups.html">Follow-ups<span class="count num">4</span></a><a href="packet.html">Packets</a></nav>
+  <span class="grow"></span>
+  <label class="visually-hidden" for="q">Search loads</label>
+  <input id="q" class="search" placeholder="Search loads, carriers, people">
+  <a class="pill go sm" href="upload.html">Upload a load</a>
+</header>
+<div class="app three">
+<aside class="queue" aria-label="Loads this week"><h2><span>This week</span><span class="num">5 loads</span></h2><a href="load.html" aria-current="true"><span class="id">LD-1042</span><span class="amt">$540</span><span class="sub">Joliet to Dallas</span><span class="sub">2 to confirm</span></a><a href="load.html"><span class="id">LD-1044</span><span class="amt">$612</span><span class="sub">Aurora to Atlanta</span><span class="sub">needs a person</span></a><a href="load.html"><span class="id">LD-1046</span><span class="amt">$132</span><span class="sub">Joliet to Kansas City</span><span class="sub">calling now</span></a><a href="load.html"><span class="id">LD-1043</span><span class="amt">$2,980</span><span class="sub">Gary to Memphis</span><span class="sub">ready to bill</span></a><a href="load.html"><span class="id">LD-1045</span><span class="amt">$1,860</span><span class="sub">Elgin to Columbus</span><span class="sub">ready to bill</span></a></aside>
+<main class="main">
+  <div class="lhead">
+  <div><h1>Joliet, IL to Dallas, TX</h1><p>LD-1042 for Hartwell Foods, hauled by Prairie Line Carriers, delivered Tuesday 16 December at 12:10</p></div>
+  <div style="display:flex;gap:var(--space-xs)"><a class="pill soft sm" href="packet.html">Audit packet</a><button class="pill go sm">Bill $3,420 now</button></div>
+</div>
+  <nav class="tabs" aria-label="Load sections"><a href="load.html" aria-current="page">Overview</a><a href="lines.html">Line items</a><a href="docs.html">Documents</a><a href="call.html">Follow-ups</a><a href="packet.html">Audit packet</a></nav>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-lg)">
+    <div class="figs" style="flex-direction:column;gap:var(--space-lg);justify-content:center">
+      <div class="fig"><span>Held until the carrier confirms</span><b class="a" style="font-size:4.5rem">$540</b></div>
+      <div class="figs"><div class="fig"><span>Ready to bill</span><b style="font-size:var(--text-3xl)">$3,420</b></div><div class="fig"><span>Margin if all confirmed</span><b style="font-size:var(--text-3xl)">$490</b></div></div>
+    </div>
+    <div class="light" style="min-height:240px"><canvas id="water" aria-hidden="true"></canvas>
+      <div class="panel" style="position:absolute;left:var(--space-lg);right:var(--space-lg);bottom:var(--space-lg);max-width:360px;padding:var(--space-md) var(--space-lg);gap:var(--space-2xs)"><div class="callhead"><b style="font-weight:500">6 of 8 checks passed</b><span class="small muted">09:14</span></div><span class="small muted">Linehaul, fuel, POD signature and dates all match.</span></div>
+    </div>
+  </div>
+  <section class="sec"><div class="sechead"><h2>What blocks billing</h2><a class="pill quiet sm" href="lines.html">See every line</a></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Problem</th><th>Found in</th><th>Where it stands</th><th class="num">Amount</th></tr></thead><tbody>
+      <tr class="lit"><td>Detention needs the carrier’s OK<span class="sub">POD shows 6 h 05 m at the receiver, 2 h free</span>
+        <figure class="quote"><blockquote>“Okay fine, $300 works.”</blockquote><figcaption>Chris Malone on the call at 14:12, ready to apply</figcaption></figure></td><td>POD page 1, rate con page 2</td><td><span class="tag held">Confirmed, apply it</span></td><td class="num big">$300</td></tr>
+      <tr><td>Lumper receipt missing<span class="sub">Carrier billed a lumper fee with no receipt</span></td><td>Carrier invoice</td><td><span class="tag">Promised by 17:00</span></td><td class="num big">$240</td></tr>
+    </tbody></table></div>
+  </section>
+  <section class="sec"><h2>Documents</h2>
+    <ul class="list">
+      <li><a href="docs.html">Rate confirmation</a><span class="muted">2 pages, read from the text layer</span><span class="tag ok">11 fields</span></li>
+      <li><a href="docs.html">Proof of delivery</a><span class="muted">1 page, scanned, read with OCR</span><span class="tag ok">6 fields</span></li>
+      <li><a href="docs.html">Detention receipt</a><span class="muted">1 page, scanned</span><span class="tag ok">3 fields</span></li>
+      <li><a href="docs.html">Load record</a><span class="muted">CSV, 1 row</span><span class="tag ok">7 fields</span></li>
+      <li><span>Lumper receipt</span><span class="muted">not uploaded</span><span class="tag held">Missing</span></li>
+    </ul>
+  </section>
+  <p class="note">Sample loads, people and amounts. All made up.</p>
+</main>
+<aside class="side" aria-label="Activity">
+  <h2 style="font-size:var(--text-lg)">Activity</h2>
+  <ul class="list">
+    <li><span>Lumper receipt promised by Chris</span><span class="muted num">14:13</span></li>
+    <li><span>Detention confirmed on the call</span><span class="muted num">14:12</span></li>
+    <li><span>Call to Chris Malone started</span><span class="muted num">14:10</span></li>
+    <li><span>2 problems found by the rules</span><span class="muted num">09:14</span></li>
+    <li><span>27 fields read from 4 files</span><span class="muted num">09:14</span></li>
+    <li><span>Load uploaded by Maya</span><span class="muted num">09:13</span></li>
+  </ul>
+  <div class="confirm"><div class="row"><span>Next step</span></div><span class="small">Apply the confirmed $300, then call again at 17:00 if the lumper receipt has not arrived.</span><div style="display:flex;gap:var(--space-xs)"><button class="pill go sm">Apply $300</button><a class="pill soft sm" href="call.html">Open the call</a></div></div>
+</aside>
+</div>
+<script src="water.js"></script>
+<script src="stack.js"></script>
+</body>
+</html>

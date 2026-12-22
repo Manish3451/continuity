@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow-ups, Continuity</title>
+<meta name="description" content="Every chase task: who to call, for what amount, and where each one stands.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="loads.html">Continuity</a>
+  <nav aria-label="Main"><a href="loads.html">Loads</a><a href="followups.html" aria-current="page">Follow-ups<span class="count num">4</span></a><a href="packet.html">Packets</a></nav>
+  <span class="grow"></span>
+  <label class="visually-hidden" for="q">Search loads</label>
+  <input id="q" class="search" placeholder="Search loads, carriers, people">
+  <a class="pill go sm" href="upload.html">Upload a load</a>
+</header>
+<main class="page">
+  <div class="sechead"><h1 style="font-size:var(--text-2xl)">Follow-ups</h1><button class="pill go sm">Call all open</button></div>
+  <nav class="tabs" style="margin-top:0" aria-label="Task status"><a href="#" aria-current="page">Open 4</a><a href="#">Calling 1</a><a href="#">Waiting 1</a><a href="#">Needs a person 1</a><a href="#">Resolved 12</a></nav>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Load</th><th>What we need</th><th>Who</th><th class="num">Amount</th><th>Status</th><th>Detail</th></tr></thead>
+    <tbody><tr class="row-link"><td><a href="call.html">LD-1046</a></td><td>Lumper date does not match</td><td>Sam Ortiz, Prairie Line</td><td class="num big">$132</td><td><span class="tag live">Calling</span></td><td class="muted">now</td></tr><tr class="row-link"><td><a href="call.html">LD-1042</a></td><td>Lumper receipt</td><td>Chris Malone, Prairie Line</td><td class="num big">$240</td><td><span class="tag">Waiting on document</span></td><td class="muted">promised by 17:00</td></tr><tr class="row-link"><td><a href="call.html">LD-1044</a></td><td>Detention hours disputed</td><td>Dana Ruiz, Kessler Haul</td><td class="num big">$372</td><td><span class="tag person">Needs a person</span></td><td class="muted">claims 7 h, POD shows 4 h</td></tr><tr class="row-link"><td><a href="call.html">LD-1044</a></td><td>Lumper over the cap</td><td>Dana Ruiz, Kessler Haul</td><td class="num big">$240</td><td><span class="tag">Call again</span></td><td class="muted">no answer, retry 15:30</td></tr></tbody>
+  </table></div>
+  <section class="sec"><h2>Resolved today</h2>
+    <ul class="list">
+      <li><span>LD-1042 detention, $300<span class="sub small muted" style="display:block">“Okay fine, $300 works.” Chris Malone, 14:12</span></span><span class="tag ok">Detention accepted</span></li>
+      <li><span>LD-1043 signed POD<span class="sub small muted" style="display:block">“I just emailed it to billing.” Ana Lee, 11:05</span></span><span class="tag ok">POD sent</span></li>
+    </ul>
+  </section>
+  <section class="sec"><h2>Other states of this page</h2>
+    <div class="empty"><span><b>Nothing to chase.</b> Every load has the evidence it needs. New problems appear here when you upload a load.</span><a class="pill soft sm" href="upload.html">Upload a load</a></div>
+  </section>
+  <p class="note">Sample loads, people and amounts. All made up.</p>
+</main>
+<script src="stack.js"></script>
+</body>
+</html>

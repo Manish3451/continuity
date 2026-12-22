@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loads, Continuity</title>
+<meta name="description" content="Every load this week with the money held up, its problems and the next step.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="loads.html">Continuity</a>
+  <nav aria-label="Main"><a href="loads.html" aria-current="page">Loads</a><a href="followups.html">Follow-ups<span class="count num">4</span></a><a href="packet.html">Packets</a></nav>
+  <span class="grow"></span>
+  <label class="visually-hidden" for="q">Search loads</label>
+  <input id="q" class="search" placeholder="Search loads, carriers, people">
+  <a class="pill go sm" href="upload.html">Upload a load</a>
+</header>
+<main class="page">
+  <div class="sechead"><h1 style="font-size:var(--text-2xl)">Loads this week</h1><div style="display:flex;gap:var(--space-xs)"><button class="pill soft sm">All 5</button><button class="pill quiet sm">Held 3</button><button class="pill quiet sm">Ready 2</button></div></div>
+  <div class="figs">
+    <div class="fig"><span>Held up</span><b class="a">$1,284</b><span>on 3 loads</span></div>
+    <div class="fig"><span>Ready to bill</span><b>$8,260</b><span>2 full loads plus LD-1042’s clean lines</span></div>
+    <div class="fig"><span>Open follow-ups</span><b>4</b><span>1 call live now</span></div>
+  </div>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Load</th><th>Lane and carrier</th><th>Delivered</th><th class="num">Documents</th><th>Problems</th><th class="num">Held</th><th>Status</th><th>Next step</th></tr></thead>
+    <tbody><tr class="row-link"><td><a href="load.html">LD-1042</a></td><td>Joliet, IL to Dallas, TX<span class="sub">Prairie Line Carriers</span></td><td>Dec 16</td><td class="num">4 of 5</td><td>Detention, lumper</td><td class="num big">$540</td><td><span class="tag held">2 to confirm</span></td><td class="muted">Apply $300, wait for receipt</td></tr><tr class="row-link"><td><a href="load.html">LD-1044</a></td><td>Aurora, IL to Atlanta, GA<span class="sub">Kessler Haul</span></td><td>Dec 15</td><td class="num">5 of 5</td><td>Detention over claim, lumper over cap</td><td class="num big">$612</td><td><span class="tag person">Needs a person</span></td><td class="muted">Carrier disputes hours</td></tr><tr class="row-link"><td><a href="load.html">LD-1046</a></td><td>Joliet, IL to Kansas City, MO<span class="sub">Prairie Line Carriers</span></td><td>Dec 17</td><td class="num">5 of 5</td><td>Lumper date</td><td class="num big">$132</td><td><span class="tag live">Calling</span></td><td class="muted">Sam Ortiz on the line</td></tr><tr class="row-link"><td><a href="load.html">LD-1043</a></td><td>Gary, IN to Memphis, TN<span class="sub">Redbird Freight</span></td><td>Dec 15</td><td class="num">5 of 5</td><td>None</td><td class="num big">$0</td><td><span class="tag ok">Ready to bill</span></td><td class="muted">Bill $2,980</td></tr><tr class="row-link"><td><a href="load.html">LD-1045</a></td><td>Elgin, IL to Columbus, OH<span class="sub">Northway Lines</span></td><td>Dec 16</td><td class="num">5 of 5</td><td>None</td><td class="num big">$0</td><td><span class="tag ok">Ready to bill</span></td><td class="muted">Bill $1,860</td></tr></tbody>
+  </table></div>
+  <section class="sec"><h2>Other states of this page</h2>
+    <div class="empty"><span><b>No loads this week yet.</b> Upload the rate con, POD and receipts for a load and Continuity checks them.</span><a class="pill go sm" href="upload.html">Upload a load</a></div>
+    <div class="error"><span><b>Loads did not refresh.</b> The server did not answer in 10 seconds. Your data is safe.</span><button class="pill soft sm">Try again</button></div>
+  </section>
+  <p class="note">Sample loads, people and amounts. All made up.</p>
+</main>
+<script src="stack.js"></script>
+</body>
+</html>

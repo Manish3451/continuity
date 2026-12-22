@@ -79,3 +79,55 @@ Continuity builds `opening` with `app.calls.case` (the same disclosure line as i
 
 ## Rules for builders
 No real paid calls (fake HTTP in tests), never read or print `.env`, no new dependencies, no commits or pushes. Earshot work happens on branch `continuity-handoff` only.
+
+---
+
+# Part 2: Earshot embedded headless in Continuity's own UI (2026-12-19)
+
+The user wants the call to run INSIDE Continuity's call drawer with Continuity's look. Earshot provides the voice + agent only. No new tab, no Earshot UI, no Earshot login.
+
+```
+Continuity browser ── createEarshotCall(...) ──WebSocket──▶ Earshot (:8000)  /ws/duplex (live) or /ws/rescue (text)
+        ▲  events (turns, confirmations, audio state)            │ webhook (Part 1, unchanged) ─▶ Continuity server
+        └─ Continuity renders everything with its own components ┘
+```
+
+## A. Job token (Earshot)
+- `POST /api/handoff/jobs` response gains `"token"`: `"{job_id}.{expires_unix}.{hmac_sha256_hex(HANDOFF_SECRET, job_id + '.' + expires_unix)}"`, valid 2 hours.
+- Earshot's gate accepts this token (as `?code=<token>` on WebSockets, `Authorization: Bearer <token>` on fetch) **only** for: `/ws/rescue`, `/ws/duplex`, Earshot's speech endpoints the call needs (e.g. `/api/rescue/speech`, `/api/rescue/stt`), and `GET /api/handoff/jobs/{job_id}` — and on the sockets only for a start message whose `awb` equals the token's job id with `case: "freight_followup"`. Expired / wrong job / bad signature → refused (401 / socket closed 1008). Supabase login and access codes keep working as before for everything else. The token user counts against limits as a "handoff" user (don't crash code that expects ws.state.user; use a small stand-in user object if needed).
+- CORS + WebSocket origin: allow `CONTINUITY_URL`'s origin and `http://localhost:5173`.
+
+## B. Headless client library (Earshot owns it)
+File `frontend/src/sdk/earshotCall.ts` in Earshot (framework-free TypeScript; may import Earshot's existing audio helpers by copying them into `frontend/src/sdk/`), and an identical **vendored copy** written by the Earshot builder into Continuity at `frontend/src/earshot/` (`index.ts` exports the API below; other files are its helpers). Continuity must only import from `frontend/src/earshot/index.ts`.
+
+```ts
+export type EarshotMode = "live" | "text";
+export type EarshotStatus = "connecting" | "in_call" | "ended" | "error";
+export type EarshotAudio = "idle" | "listening" | "user_speaking" | "thinking" | "agent_speaking";
+export type EarshotEvent =
+  | { type: "status"; status: EarshotStatus; message?: string }
+  | { type: "turn"; speaker: "agent" | "party"; text: string; final: boolean }   // non-final = live partial transcript
+  | { type: "confirmation"; confirmation: { type: string; value: Record<string, unknown>; quote: string } }
+  | { type: "audio"; state: EarshotAudio }
+  | { type: "level"; value: number };                                             // mic level 0..1 (live mode), optional
+export interface EarshotCallOptions {
+  baseUrl: string;            // e.g. "http://localhost:8000"
+  jobId: string;
+  token: string;
+  mode: EarshotMode;          // "live": duplex mic audio + Earshot voice (GPU speech); "text": typed/STT text in, agent text out
+  voice?: "us_female" | "us_male";       // default us_female
+  speakReplies?: boolean;     // text mode: speak agent replies with Earshot's voice if its speech endpoint works, else browser speechSynthesis (default true)
+  onEvent: (e: EarshotEvent) => void;
+}
+export interface EarshotCall {
+  start(): Promise<void>;     // opens the socket, sends start; live mode asks for the mic
+  say(text: string): void;    // text mode: what the carrier said
+  mute(muted: boolean): void; // live mode
+  hangUp(): void;             // ends the call (Earshot then sends the "ended" webhook)
+}
+export function createEarshotCall(opts: EarshotCallOptions): EarshotCall;
+```
+
+## C. Continuity
+- `POST /api/tasks/{task_id}/earshot` response becomes `{"job_id", "url", "token", "earshot_url"}` (`earshot_url` = `EARSHOT_URL`, the base the browser connects to).
+- The call drawer's "Call with Earshot" runs the call **in the drawer** with `createEarshotCall`, mode switch Live / Text (default Live), rendered with Continuity's existing transcript, confirmation-card and mic-state components (Hallmark light design). On a `confirmation` event, refresh the load (the webhook is still the source of truth). Remove the "open new tab" flow (keep the url as a small "open in Earshot" fallback link only).
