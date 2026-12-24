@@ -1,0 +1,65 @@
+# Render blueprint: one Docker web service (API + built React app), plus a disk for the SQLite database.
+# How to use it: docs/DEPLOY.md. Nothing here is a secret: keys are typed into Render's dashboard (sync: false).
+services:
+  - type: web
+    name: continuity
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # plan: no plan is written here on purpose. A persistent disk needs a PAID instance type; on the free
+    # type, remove the `disk:` block below and the data resets on every restart/deploy. See docs/DEPLOY.md.
+    healthCheckPath: /api/health
+    autoDeploy: false # deploy by hand from the dashboard until you trust CI
+    disk:
+      name: continuity-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      # Where the database lives. Must match the disk's mountPath above.
+      - key: CONTINUITY_DATA_DIR
+        value: /data
+      # Safe defaults: rules-only extraction (free) and a small LLM spending cap per process.
+      - key: EXTRACT_MODE
+        value: rules
+      - key: LLM_MAX_COST_USD
+        value: "1.0"
+      # Secrets and per-deploy settings (names as in .env.example). Render asks for these when you create
+      # the blueprint. Leave any blank: each feature stays OFF until its values are set.
+      # LLM (OpenRouter). Paid switches CALL_BRAIN / VLM_ENABLED / EXTRACT_MODE=rules+llm are not listed: add by hand.
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      # Jev scope classifier (TypeSafe AI)
+      - key: TYPESAFE_API_KEY
+        sync: false
+      # This service's own https URL (e.g. https://continuity-xxxx.onrender.com): Twilio webhooks + Earshot handoff
+      - key: CONTINUITY_PUBLIC_URL
+        sync: false
+      # Earshot voice-call handoff (docs/EARSHOT_HANDOFF.md)
+      - key: EARSHOT_URL
+        sync: false
+      - key: HANDOFF_SECRET
+        sync: false
+      # Phone calls through Twilio (docs/PHONE.md)
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false
+      - key: PHONE_DISCLOSURE
+        sync: false
+      - key: TWILIO_VOICE
+        sync: false
+      # Email inbox (docs/LOGIN_AND_INBOX.md)
+      - key: INBOX_SECRET
+        sync: false
+      # Google sign-in with Supabase, invite-only (docs/LOGIN_AND_INBOX.md). Empty JWT secret = login OFF.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: ALLOWED_EMAILS
+        sync: false

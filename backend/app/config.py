@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+DEFAULT_DATA_DIR = Path(__file__).resolve().parents[1] / "data"  # backend/data
 
 
 @lru_cache
@@ -27,3 +28,8 @@ def settings() -> dict[str, str]:
 
 def get(key: str, default: str = "") -> str:
     return settings().get(key) or os.environ.get(key) or default
+
+
+def data_dir() -> Path:
+    """Where the database and router stats live. CONTINUITY_DATA_DIR moves it (e.g. a Render disk at /data)."""
+    return Path(os.environ.get("CONTINUITY_DATA_DIR") or get("CONTINUITY_DATA_DIR") or DEFAULT_DATA_DIR)

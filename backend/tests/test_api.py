@@ -200,6 +200,19 @@ def test_store_survives_a_restart(client, tmp_path):
     assert again.get_file("LD-1042", "LD-1042_pod.pdf").startswith(b"%PDF")
 
 
+def test_data_dir_env_override(tmp_path, monkeypatch):
+    """CONTINUITY_DATA_DIR moves the database (a Render disk); without it, backend/data as before."""
+    from app import config
+    from app.store import db_path
+
+    monkeypatch.delenv("CONTINUITY_DATA_DIR", raising=False)
+    assert config.data_dir() == config.DEFAULT_DATA_DIR
+    monkeypatch.setenv("CONTINUITY_DATA_DIR", str(tmp_path / "disk"))
+    assert db_path() == tmp_path / "disk" / "continuity.db"
+    assert Store().path == tmp_path / "disk" / "continuity.db"
+    assert (tmp_path / "disk").is_dir()
+
+
 # ---------- once against Builder B's REAL call agent (free keyword brain, scripted dispatchers) ----------
 
 

@@ -25,10 +25,14 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app import config
 from app.followup.models import AuditEvent, CallRecord, FollowUpTask, now
 from app.models import LoadBundle, LoadException, LoadResult
 
-DB_PATH = Path(__file__).resolve().parents[1] / "data" / "continuity.db"
+
+def db_path() -> Path:
+    """data/continuity.db by default; CONTINUITY_DATA_DIR moves the folder (see app/config.py)."""
+    return config.data_dir() / "continuity.db"
 
 
 class DocRecord(BaseModel):
@@ -79,8 +83,8 @@ class LoadState(BaseModel):
 class Store:
     """In-memory dict of LoadState, written through to a SQLite file on every save()."""
 
-    def __init__(self, path: Path | str = DB_PATH):
-        self.path = Path(path)
+    def __init__(self, path: Path | str | None = None):
+        self.path = Path(path) if path is not None else db_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.loads: dict[str, LoadState] = {}
         self.jobs: dict[str, dict[str, Any]] = {}  # Earshot handoff job id -> {"task_id", "load_id", ...}

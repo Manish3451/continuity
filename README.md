@@ -54,3 +54,6 @@ Honest limits: one synthetic load in a few layouts is a smoke test, not proof. T
 
 ## Not built yet
 Real phone calls (Twilio + a US-English voice, with AI disclosure and consent rules first), email intake, TMS integrations, invoicing, login. Later the same loop moves to the front office: quote → carrier calls → rate confirmation.
+
+## Deploy
+Docker image, Render blueprint and CI are ready; nothing is deployed yet. How to go live (and the public-repo checklist): [docs/DEPLOY.md](docs/DEPLOY.md).

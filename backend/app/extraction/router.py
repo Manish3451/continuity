@@ -23,7 +23,7 @@ from pathlib import Path
 
 from app import config
 
-STATS_FILE = Path(__file__).resolve().parents[2] / "data" / "router_stats.json"
+STATS_NAME = "router_stats.json"  # inside config.data_dir(), backend/data by default
 PAID = {"vlm", "llmwhisperer", "azure_layout", "llamaparse"}
 MIN_TRIES = 5  # don't judge a parser on fewer tries than this
 FAILING = 0.2  # success rate under this = "keeps failing"
@@ -123,7 +123,7 @@ def router() -> Router:
     """One router per process. In tests it lives in memory only."""
     global _router
     if _router is None:
-        _router = Router(None if "PYTEST_CURRENT_TEST" in os.environ else STATS_FILE)
+        _router = Router(None if "PYTEST_CURRENT_TEST" in os.environ else config.data_dir() / STATS_NAME)
     return _router
 
 
