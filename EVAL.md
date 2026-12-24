@@ -1,8 +1,42 @@
 # Eval
 
-| # | input | expected | got | pass? |
-|---|---|---|---|---|
-| 1 | | | | |
+All test data is SYNTHETIC (made-up companies, every PDF stamped "SYNTHETIC SAMPLE"). All numbers below were measured.
 
-Score: 0 / 0. Date / version:
-What failed and why:
+## Main eval: does the desk decide each load right? (Sprint B1)
+
+`cd backend && uv run python -m eval.loads_run` (free, no AI calls). Full table: [backend/eval/LOADS_RUN.md](backend/eval/LOADS_RUN.md).
+The expected answers were worked out by hand from the rules, not by running the code.
+A load passes only if all four are right: problem codes, status, dollars held, dollars ready to bill.
+
+| # | input (one load's papers) | expected | got | pass? |
+|---|---|---|---|---|
+| 1 | Clean load | no problems, $2,500 ready | same | ✅ |
+| 2 | Clean, lumper $180 under the $250 cap | no problems, $2,680 ready | same | ✅ |
+| 3 | No POD | POD_MISSING, $2,500 held | same | ✅ |
+| 4 | POD not signed | POD_UNSIGNED, $2,500 held | same | ✅ |
+| 5 | POD notes "3 cartons crushed" | OSD_NOTED, $2,500 held | same | ✅ |
+| 6 | 18 of 20 cartons, no note | OSD_NOTED, $2,500 held | same | ✅ |
+| 7 | Rate con $2,100, TMS $2,000 | LINEHAUL_MISMATCH, $2,500 held, $180 lumper ready | same | ✅ |
+| 8 | Lumper $325, cap $200 | LUMPER_OVER_CAP, $325 held, $2,500 ready | same | ✅ |
+| 9 | 6 h wait, carrier claims $350, allowed $300 | DETENTION_OVERCLAIMED, $340 detention held, $2,500 ready | same | ✅ |
+| 10 | POD date a day off from TMS | DELIVERY_DATE_MISMATCH (warning only), $2,500 ready | same | ✅ |
+
+Score: **10 / 10**. Date / version: 2026-12-24, Sprint B1, rules mode, $0.
+
+Does the eval catch bugs? Yes: with the lumper cap check switched off on purpose, case 8 failed (it showed $325 as ready to bill instead of held). Score dropped to 9/10.
+
+These 10 cases also run as tests (`backend/tests/test_loads_eval.py`), so CI fails if a rule breaks.
+
+What failed and why: nothing failed. That is expected for clean computer-made PDFs in one layout. This tests the rules and the wiring, not messy real documents. The hard part is reading real documents, covered below.
+
+## Other evals (earlier sprints)
+
+| what | file | result |
+|---|---|---|
+| Field extraction, layout A (the rules were written for it) | [EXTRACT_RUN_FREE.md](backend/eval/EXTRACT_RUN_FREE.md) | rules 25/25 fields, $0 |
+| Field extraction, layout B (unseen wording) | [EXTRACT_RUN_FREE.md](backend/eval/EXTRACT_RUN_FREE.md), [EXTRACT_RUN.md](backend/eval/EXTRACT_RUN.md) | rules 2/25 (fails); LLM 22/22 for $0.0012 |
+| Scans and a phone photo (OCR) | [SCAN_RUN_FREE.md](backend/eval/SCAN_RUN_FREE.md) | rules 23/25 fields, rules still decide the load right |
+| Follow-up calls, 12 simulated scenarios | [CALLS_RUN_FREE.md](backend/eval/CALLS_RUN_FREE.md) | 12/12 right type and value, 0 invented confirmations |
+| Is this a freight document? | [SCOPE_RUN.md](backend/eval/SCOPE_RUN.md) | see file |
+
+Biggest gap: no real (non-synthetic) documents yet. Sprint B2 and B3 address this.
