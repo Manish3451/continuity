@@ -1,4 +1,4 @@
-"""Continuity (FastAPI backend + the built React UI) on Modal, next to Earshot.
+"""Continuity (FastAPI backend + the built React UI at /app/ + the marketing site at /) on Modal, next to Earshot.
 
     browser ─► continuity-app (this file: CPU, sleeps when idle) ─► Earshot (voice calls, its own Modal app)
                      │                                          ◄─ confirmations back (X-Handoff-Secret)
@@ -54,7 +54,8 @@ image = (
     )
     # Code and UI last: changing them rebuilds only these thin layers.
     .add_local_dir(BACKEND / "app", "/app/app", ignore=["__pycache__"])
-    .add_local_dir(BACKEND / "static", "/app/static")
+    .add_local_dir(BACKEND / "static", "/app/static")  # the React app, served at /app/
+    .add_local_dir(HERE / "site", "/app/site")  # the marketing site, served at /
 )
 
 

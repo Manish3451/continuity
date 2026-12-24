@@ -1,10 +1,10 @@
-# Continuity in one container: FastAPI serves the API (/api) and the built React app (/).
+# Continuity in one container: FastAPI serves the marketing site (/), the API (/api) and the built React app (/app/).
 #
 #   stage "web"  (node)    frontend/ ──npm run build──▶ backend/static/
 #   final stage  (python)  uv installs backend deps, copies app + static, runs uvicorn
 #
 # Build:  docker build -t continuity .
-# Run:    docker run -p 8000:8000 -v continuity-data:/data continuity     (open http://localhost:8000)
+# Run:    docker run -p 8000:8000 -v continuity-data:/data continuity     (open http://localhost:8000, the app is at /app/)
 
 # Stage 1: build the React app into static files (vite writes to ../backend/static).
 FROM node:22-slim AS web
@@ -27,6 +27,8 @@ COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/ ./
 COPY --from=web /src/backend/static ./static
+# The static marketing site (plain HTML + CSS), served at / by app/main.py.
+COPY site/ ./site
 # Run as a normal user, not root. /data holds the SQLite database (mount a disk here in production).
 RUN useradd --create-home appuser && mkdir -p /data && chown -R appuser /app /data
 USER appuser

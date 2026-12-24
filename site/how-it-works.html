@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works: Continuity</title>
+<meta name="description" content="How Continuity handles a load: read the papers, check them with fixed rules, hold only the bad lines, chase the carrier, keep their exact words, build the audit packet.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='8' fill='%23005f8f'/></svg>">
+<link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.add('js');</script>
+<script src="js/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="container top__in">
+    <a class="mark" href="index.html">Continuity</a>
+    <nav aria-label="Main"><ul class="navlist"><li><a href="how-it-works.html" aria-current="page">How it works</a></li><li><a href="voice.html">Voice calls</a></li><li><a href="services.html">Services</a></li><li><a href="results.html">Results</a></li></ul></nav>
+    <details class="menu"><summary>Menu</summary><ul class="navlist"><li><a href="how-it-works.html" aria-current="page">How it works</a></li><li><a href="voice.html">Voice calls</a></li><li><a href="services.html">Services</a></li><li><a href="results.html">Results</a></li><li class="menu__login"><a href="/app/">Log in</a></li></ul></details>
+    <div class="top__act">
+      <a class="login" href="/app/">Log in</a>
+      <a class="btn btn--small" href="demo.html">Book a demo</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="hero" aria-labelledby="hero-h">
+  <div class="container hero__grid">
+    <div class="hero__text">
+      <h1 id="hero-h">How a load gets to billed</h1>
+      <p class="lead">Six steps, from the papers to the audit packet.</p>
+      <div class="actions"><a class="btn" href="demo.html">Book a demo</a><a class="btn btn--clear" href="/app/">Try the live demo</a></div>
+    </div>
+    <div class="hero__stage">
+      <div class="light stage">
+        <canvas data-light="3.4" aria-hidden="true"></canvas>
+        <figure class="shot"><img src="img/loads-list.png" width="1220" height="690" alt="The loads list in the app: five sample loads, four with money held and one ready to bill" fetchpriority="high"></figure>
+        <p class="caption">The loads list: four held, one ready to bill. Synthetic test data.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--band" aria-label="The six steps">
+  <div class="container switch" data-switch>
+    <div class="switch__tabs" role="tablist" aria-label="Steps" aria-orientation="vertical"><button class="tab" type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true"><span class="n">1</span><span>Read the papers</span></button><button class="tab" type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false"><span class="n">2</span><span>Check with fixed rules</span></button><button class="tab" type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false"><span class="n">3</span><span>Hold only the bad lines</span></button><button class="tab" type="button" role="tab" id="t4" aria-controls="p4" aria-selected="false"><span class="n">4</span><span>Chase the carrier</span></button><button class="tab" type="button" role="tab" id="t5" aria-controls="p5" aria-selected="false"><span class="n">5</span><span>Keep their exact words</span></button><button class="tab" type="button" role="tab" id="t6" aria-controls="p6" aria-selected="false"><span class="n">6</span><span>Build the audit packet</span></button></div>
+    <div class="switch__panels">
+      <section class="panel" role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0">
+        <h2>Read the papers</h2>
+        <p>Rate con, POD, receipts and the TMS export. PDFs, scans or phone photos. Each value keeps the line it came from.</p>
+        <figure class="shot shot--flat"><img src="img/04-ld1042-documents.png" width="1440" height="900" alt="The documents tab: each paper with the fields read from it and the line each value came from" loading="lazy"></figure>
+<p class="caption">The real app, synthetic test data.</p>
+      </section>
+      <section class="panel" role="tabpanel" id="p2" aria-labelledby="t2" tabindex="0">
+        <h2>Check with fixed rules</h2>
+        <p>Plain code checks the POD, the linehaul, the lumper cap and the detention times.</p>
+        <figure class="shot shot--flat"><img src="img/03-ld1042-overview.png" width="1440" height="900" alt="The load overview: 6 of 8 checks passed, two problems block billing" loading="lazy"></figure>
+<p class="caption">The real app, synthetic test data.</p>
+      </section>
+      <section class="panel" role="tabpanel" id="p3" aria-labelledby="t3" tabindex="0">
+        <h2>Hold only the bad lines</h2>
+        <p>The lumper is over its $200 cap, so $325 waits. The linehaul can bill now.</p>
+        <figure class="shot shot--flat"><img src="img/02-ld1045-line-items.png" width="1440" height="900" alt="Line items for load LD-1045: the linehaul matched, the $325 lumper held because the cap is $200" loading="lazy"></figure>
+<p class="caption">The real app, synthetic test data.</p>
+      </section>
+      <section class="panel" role="tabpanel" id="p4" aria-labelledby="t4" tabindex="0">
+        <h2>Chase the carrier</h2>
+        <p>It drafts the email from facts in the papers. Your team checks it and sends it.</p>
+        <figure class="shot shot--flat"><img src="img/06-ld1042-email-draft.png" width="1440" height="900" alt="A drafted chase email for the detention problem, using facts from the papers" loading="lazy"></figure>
+<p class="caption">The real app, synthetic test data.</p>
+      </section>
+      <section class="panel" role="tabpanel" id="p5" aria-labelledby="t5" tabindex="0">
+        <h2>Keep their exact words</h2>
+        <p>Or our agent calls. A confirmation must quote the carrier word for word. Then the rules run again.</p>
+        <figure class="shot shot--flat"><img src="img/07-call-simulated.png" width="1440" height="900" alt="A simulated call: the dispatcher says yeah, $300 is fine, and that quote becomes the confirmation" loading="lazy"></figure>
+<p class="caption">The real app, synthetic test data.</p>
+      </section>
+      <section class="panel" role="tabpanel" id="p6" aria-labelledby="t6" tabindex="0">
+        <h2>Build the audit packet</h2>
+        <p>One PDF: the money, each problem, how it closed, the call and every event.</p>
+        <figure class="shot shot--flat"><img src="img/08-ld1042-audit-packet.png" width="1440" height="900" alt="The audit packet tab: the money, each problem and how it closed, the call, and every event" loading="lazy"></figure>
+<p class="caption">The real app, synthetic test data.</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="not-h">
+  <div class="container pair">
+    <div><h2 id="not-h">What it does not do yet</h2></div>
+    <ul class="list">
+      <li>It does not send email on its own. Your team sends the drafts.</li>
+      <li>It does not connect to your TMS yet. You export a file.</li>
+      <li>It does not send invoices. It shows what is ready to bill.</li>
+      <li>It has not run on real broker papers yet. That is the pilot.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="container">
+    <div class="light">
+      <canvas data-light="2.6" aria-hidden="true"></canvas>
+      <div class="close__panel">
+        <h2 id="close-h">See it on your own loads.</h2>
+        <p>We walk you through the desk on sample loads, then look at how you bill today.</p>
+        <div class="actions"><a class="btn" href="demo.html">Book a demo</a><a class="btn btn--clear" href="/app/">Try the live demo</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="container">
+    <p class="foot__mast" aria-hidden="true">Continuity</p>
+    <div class="foot__grid">
+      <div class="foot__about">
+        <h2>Continuity</h2>
+        <p>An AI back office for small US freight brokers, set up and run by us. Every load, number and name shown on this site is synthetic test data.</p>
+      </div>
+      <div>
+        <h2>Pages</h2>
+        <ul><li><a href="how-it-works.html">How it works</a></li><li><a href="voice.html">Voice calls</a></li><li><a href="services.html">Services</a></li><li><a href="results.html">Results</a></li></ul>
+      </div>
+      <div>
+        <h2>Talk to us</h2>
+        <ul>
+          <li><a href="demo.html">Book a demo</a></li>
+          <!-- REPLACE hello@YOURDOMAIN with your real address (also in demo.html) -->
+          <li><a href="mailto:hello@YOURDOMAIN"><span class="fill">hello@YOURDOMAIN</span></a></li>
+          <li><a href="/app/">Log in</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

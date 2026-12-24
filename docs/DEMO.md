@@ -10,7 +10,7 @@ cd frontend && npm install && npm run build
 cd ../backend && uv run uvicorn app.main:app --port 8000
 ```
 
-Open http://localhost:8000. Make sure the top of your `.env` does **not** say `CALL_BRAIN=llm`,
+Open http://localhost:8000/app/ (the bare http://localhost:8000 is the marketing site). Make sure the top of your `.env` does **not** say `CALL_BRAIN=llm`,
 `EXTRACT_MODE=rules+llm` or `VLM_ENABLED=1`. Reset the data so every load starts open:
 
 ```bash

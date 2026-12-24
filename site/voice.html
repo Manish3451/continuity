@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice calls: Continuity</title>
+<meta name="description" content="Earshot, our voice agent, calls the carrier, explains the numbers, and saves a confirmation only when it quotes the carrier's exact words.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='8' fill='%23005f8f'/></svg>">
+<link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.add('js');</script>
+<script src="js/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="container top__in">
+    <a class="mark" href="index.html">Continuity</a>
+    <nav aria-label="Main"><ul class="navlist"><li><a href="how-it-works.html">How it works</a></li><li><a href="voice.html" aria-current="page">Voice calls</a></li><li><a href="services.html">Services</a></li><li><a href="results.html">Results</a></li></ul></nav>
+    <details class="menu"><summary>Menu</summary><ul class="navlist"><li><a href="how-it-works.html">How it works</a></li><li><a href="voice.html" aria-current="page">Voice calls</a></li><li><a href="services.html">Services</a></li><li><a href="results.html">Results</a></li><li class="menu__login"><a href="/app/">Log in</a></li></ul></details>
+    <div class="top__act">
+      <a class="login" href="/app/">Log in</a>
+      <a class="btn btn--small" href="demo.html">Book a demo</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="hero" aria-labelledby="hero-h">
+  <div class="container hero__grid">
+    <div class="hero__text">
+      <h1 id="hero-h">Our agent calls the carrier for you.</h1>
+      <p class="lead">Earshot explains the numbers, asks one clear question, and records the answer.</p>
+      <div class="actions"><a class="btn" href="demo.html">Book a demo</a><a class="btn btn--clear" href="/app/">Try a call in the demo</a></div>
+    </div>
+    <div class="hero__stage">
+      <div class="light stage">
+        <canvas data-light="0.9" aria-hidden="true"></canvas>
+        <figure class="quote">
+          <p class="said"><small>Agent</small>This is an automated billing assistant about load LD-1042. The POD shows 4 billable hours at $75, so $300. Can you confirm $300?</p>
+          <p class="said said--them"><small>Chris Malone, dispatcher</small>Yeah, $300 is fine. Go ahead with that.</p>
+          <p class="kept">Saved: detention accepted, $300.00, in his words.</p>
+          <figcaption class="caption">Simulated call, synthetic data, shortened.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--band" aria-labelledby="rules-h">
+  <div class="container">
+    <div class="section__head"><h2 id="rules-h">It leads the call by three rules</h2></div>
+    <ul class="cols cols--3">
+      <li><h3>Says it is automated</h3><p>The opening line is fixed in code.</p></li>
+      <li><h3>Quotes, or it does not count</h3><p>No quote of the carrier, no confirmation.</p></li>
+      <li><h3>Knows when to stop</h3><p>Upset or wrong person: it hands off to your team.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section" aria-label="Voices and status">
+  <div class="container pair">
+    <div>
+      <h2 id="voices-h">Pick the voice that calls</h2>
+      <p>Both are test voices. A production US voice is coming.</p>
+      <div class="voices">
+        <div class="voice"><h3>US English, female</h3></div>
+        <div class="voice"><h3>US English, male</h3></div>
+      </div>
+    </div>
+    <div>
+      <h2 id="status-h">Where calls run today</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Call status">
+        <table>
+          <thead><tr><th scope="col">Call type</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <tr><td><b>Calls in the browser</b></td><td><span class="tag">Works today</span></td></tr>
+            <tr><td><b>Real phone lines</b><br>Tested on a fake line</td><td><span class="tag tag--soon">Coming</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="container">
+    <div class="light">
+      <canvas data-light="2.6" aria-hidden="true"></canvas>
+      <div class="close__panel">
+        <h2 id="close-h">Hear a call on a sample load.</h2>
+        <p>In the demo we run a call together. You play the carrier.</p>
+        <div class="actions"><a class="btn" href="demo.html">Book a demo</a><a class="btn btn--clear" href="/app/">Try the live demo</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="container">
+    <p class="foot__mast" aria-hidden="true">Continuity</p>
+    <div class="foot__grid">
+      <div class="foot__about">
+        <h2>Continuity</h2>
+        <p>An AI back office for small US freight brokers, set up and run by us. Every load, number and name shown on this site is synthetic test data.</p>
+      </div>
+      <div>
+        <h2>Pages</h2>
+        <ul><li><a href="how-it-works.html">How it works</a></li><li><a href="voice.html">Voice calls</a></li><li><a href="services.html">Services</a></li><li><a href="results.html">Results</a></li></ul>
+      </div>
+      <div>
+        <h2>Talk to us</h2>
+        <ul>
+          <li><a href="demo.html">Book a demo</a></li>
+          <!-- REPLACE hello@YOURDOMAIN with your real address (also in demo.html) -->
+          <li><a href="mailto:hello@YOURDOMAIN"><span class="fill">hello@YOURDOMAIN</span></a></li>
+          <li><a href="/app/">Log in</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
