@@ -97,7 +97,7 @@ Plain links (document preview, audit packet PDF) cannot send a header, so the pa
 
 1. **Create a Supabase project** at supabase.com (free tier is fine). Pick a region near your server.
 2. **Google provider.** In the Supabase dashboard, open Authentication, then Providers, and enable Google. It asks for a Google OAuth client id and secret: create them in the Google Cloud console (APIs & Services, Credentials, OAuth client ID, type "Web application") and paste the callback URL Supabase shows you (it ends in `/auth/v1/callback`) as the authorized redirect URI.
-3. **Redirect URLs.** In Authentication, URL configuration, set the Site URL to your app's address and add every address you use (`http://localhost:8010`, the deployed URL). Supabase only sends users back to listed addresses.
+3. **Redirect URLs.** In Authentication, URL configuration, set the Site URL to your app's address and add every address you use (`http://localhost:8010/app/`, the deployed URL + `/app/`; the app now lives under `/app/`). Supabase only sends users back to listed addresses.
 4. **Invite-only.** Put the allowed Google emails in `ALLOWED_EMAILS` (comma-separated). Optionally also turn off new sign-ups in Supabase. Without `ALLOWED_EMAILS`, any Google account that signs in gets in.
 5. **Copy the values into `.env`** (and the deploy's environment):
 

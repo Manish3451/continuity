@@ -43,12 +43,16 @@ All measured, all on **synthetic** papers. Copied from [EVAL.md](EVAL.md), which
 
 Limits: synthetic papers in two layouts are not real papers. The 12/12 call score is easy by design (the same person wrote the scripts and the keyword rules). Both failures above failed safe: money was held, never shown as ready by mistake. Next: real redacted papers ([docs/REAL_DOCUMENTS.md](docs/REAL_DOCUMENTS.md)).
 
+## Website
+
+`site/` is the public marketing site (plain HTML + one CSS file, no build step), served at `/` by the same FastAPI app; the React app lives at `/app/` (the site's "Log in" and "Try the live demo" links). Before going live, replace `hello@YOURDOMAIN` in `site/*.html` with your real address. The demo form has no server: it opens the visitor's email app.
+
 ## Run it locally
 
 ```bash
 cd frontend && npm install && npm run build       # builds the web app into backend/static
 cd ../backend && uv sync
-uv run uvicorn app.main:app --port 8000           # open http://localhost:8000, click "Load 5 sample loads" if the list is empty
+uv run uvicorn app.main:app --port 8000           # http://localhost:8000 is the marketing site (site/), the app is at /app/
 uv run pytest -q && uv run ruff check .           # tests use fakes, no API cost
 ```
 

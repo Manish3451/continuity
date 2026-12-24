@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a demo: Continuity</title>
+<meta name="description" content="Book a demo of Continuity, or try the live demo on sample loads.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='8' fill='%23005f8f'/></svg>">
+<link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.add('js');</script>
+<script src="js/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="container top__in">
+    <a class="mark" href="index.html">Continuity</a>
+    <nav aria-label="Main"><ul class="navlist"><li><a href="how-it-works.html">How it works</a></li><li><a href="voice.html">Voice calls</a></li><li><a href="services.html">Services</a></li><li><a href="results.html">Results</a></li></ul></nav>
+    <details class="menu"><summary>Menu</summary><ul class="navlist"><li><a href="how-it-works.html">How it works</a></li><li><a href="voice.html">Voice calls</a></li><li><a href="services.html">Services</a></li><li><a href="results.html">Results</a></li><li class="menu__login"><a href="/app/">Log in</a></li></ul></details>
+    <div class="top__act">
+      <a class="login" href="/app/">Log in</a>
+      <a class="btn btn--small" href="demo.html" aria-current="page">Book a demo</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="hero hero--demo" aria-labelledby="hero-h">
+  <div class="container hero__grid">
+    <div class="hero__text">
+      <h1 id="hero-h">Book a demo</h1>
+      <p class="lead">We reply to set a time, then show you the desk.</p>
+      <div class="actions"><a class="btn btn--clear" href="/app/">Try the live demo now</a></div>
+    </div>
+    <div class="hero__stage">
+      <!-- REPLACE hello@YOURDOMAIN (data-mailto, action and the note) with your real address. -->
+      <form class="form" data-mailto="hello@YOURDOMAIN" action="mailto:hello@YOURDOMAIN" method="post" enctype="text/plain" novalidate>
+        <div class="row2">
+          <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required></div>
+          <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="company">Brokerage</label><input id="company" name="company" autocomplete="organization" required></div>
+          <div class="field"><label for="loads">Loads per week</label>
+            <select id="loads" name="loads"><option>Under 50</option><option>50 to 150</option><option>150 to 500</option><option>Over 500</option></select></div>
+        </div>
+        <div class="field"><label for="note">Anything else? (optional)</label><textarea id="note" name="note" rows="3"></textarea></div>
+        <div class="actions"><button class="btn" type="submit">Send request</button></div>
+        <p class="help" aria-live="polite"></p>
+        <p class="note">Opens your email app, to <span class="fill">hello@YOURDOMAIN</span>.</p>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="container">
+    <p class="foot__mast" aria-hidden="true">Continuity</p>
+    <div class="foot__grid">
+      <div class="foot__about">
+        <h2>Continuity</h2>
+        <p>An AI back office for small US freight brokers, set up and run by us. Every load, number and name shown on this site is synthetic test data.</p>
+      </div>
+      <div>
+        <h2>Pages</h2>
+        <ul><li><a href="how-it-works.html">How it works</a></li><li><a href="voice.html">Voice calls</a></li><li><a href="services.html">Services</a></li><li><a href="results.html">Results</a></li></ul>
+      </div>
+      <div>
+        <h2>Talk to us</h2>
+        <ul>
+          <li><a href="demo.html">Book a demo</a></li>
+          <!-- REPLACE hello@YOURDOMAIN with your real address (also in demo.html) -->
+          <li><a href="mailto:hello@YOURDOMAIN"><span class="fill">hello@YOURDOMAIN</span></a></li>
+          <li><a href="/app/">Log in</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

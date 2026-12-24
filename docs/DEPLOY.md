@@ -42,7 +42,7 @@ The SQLite database (`continuity.db`) and `router_stats.json` live in one folder
 ```bash
 docker build -t continuity .
 docker run --rm -p 8000:8000 -v continuity-data:/data continuity
-# open http://localhost:8000, click "reset demo", or:
+# open http://localhost:8000/app/ (/ is the marketing site), click "reset demo", or:
 curl http://localhost:8000/api/health
 ```
 

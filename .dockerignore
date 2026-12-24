@@ -12,6 +12,7 @@ backend/data
 backend/static
 frontend/dist
 frontend/.hallmark
+site/.hallmark
 *.db
 *.log
 private_docs
