@@ -17,7 +17,7 @@ A load passes only if the problem codes, the status, the held dollars and the re
 | 9 | LD-2009 | Detention claimed above what the rate con allows | DETENTION_OVERCLAIMED | DETENTION_OVERCLAIMED | $340 / $340 | $2,500 / $2,500 | ✅ |
 | 10 | LD-2010 | POD date one day off from TMS | DELIVERY_DATE_MISMATCH | DELIVERY_DATE_MISMATCH | $0 / $0 | $2,500 / $2,500 | ✅ |
 
-Score: **10 / 10** loads fully right. Time: 0.2 s for all 10.
+Score: **10 / 10** loads fully right. Time: 0.1 s for all 10.
 
 Caveat: clean, computer-made PDFs in one layout. This tests the rules and the wiring, not
 reading messy real documents (see SCAN_RUN_FREE.md and EXTRACT_RUN.md for that).

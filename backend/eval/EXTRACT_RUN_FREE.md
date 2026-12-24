@@ -1,4 +1,4 @@
-# Extraction run, 2026-12-19 (measured)
+# Extraction run, 2026-12-24 (measured)
 
 Load LD-1042 (SYNTHETIC), 4 PDFs, 25 fields. The document type is given. End-to-end ✅ = the rules then find exactly DETENTION_OVERCLAIMED + OSD_NOTED with the right totals.
 
