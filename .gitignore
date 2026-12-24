@@ -19,3 +19,7 @@ backend/data/*.json
 
 # agent worktrees (local only)
 .claude/
+
+# REAL documents and their redacted copies: never committed (see docs/REAL_DOCUMENTS.md)
+private_docs/
+REDACTION_MAP*.json
