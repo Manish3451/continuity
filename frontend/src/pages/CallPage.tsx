@@ -3,6 +3,8 @@
 //
 //   primary:  Call with Earshot  (the voice-agent app, new tab; docs/EARSHOT_HANDOFF.md)
 //               POST /tasks/{id}/earshot ─▶ open url ─▶ poll GET /loads/{id} every 2 s until the call ends
+//   phone:    Call by phone (Twilio; docs/PHONE.md), disabled until /api/health says phone_ready
+//               POST /tasks/{id}/phone ─▶ poll GET /loads/{id} every 2 s ─▶ CallRecord (mode "phone") fills in
 //   test it here: Simulate (persona) | Talk (browser voice) | Type
 //   every confirmation quotes the carrier's exact words; the load updates when an exception closes
 //
@@ -22,6 +24,7 @@ type Mode = "simulate" | "talk" | "type";
 const STEP_MS = 700; // pace of the simulated transcript, one turn at a time
 const POLL_MS = 2000; // how often we re-read the load while Earshot runs the call
 const isEarshot = (c: CallRecord | null) => !!c && c.id.startsWith("earshot-");
+const isPhone = (c: CallRecord | null) => !!c && c.mode === "phone";
 
 export default function CallPage({ load, task, onLoad }: { load: LoadDetail; task: FollowUpTask; onLoad: (l: LoadDetail) => void }) {
   const lastCall = [...load.calls].reverse().find((c) => c.task_id === task.id) ?? null;
@@ -38,14 +41,20 @@ export default function CallPage({ load, task, onLoad }: { load: LoadDetail; tas
   const [earshotUp, setEarshotUp] = useState<boolean | null>(null);
   const [job, setJob] = useState<EarshotJob | null>(null);
   const [tabBlocked, setTabBlocked] = useState(false);
-  const live = call?.status === "active" && !isEarshot(call);
+  const [phoneReady, setPhoneReady] = useState(false);
+  // The Twilio call we are watching (also one still running when the page is reopened).
+  const [phoneCallId, setPhoneCallId] = useState<string | null>(isPhone(lastCall) && lastCall?.status === "active" ? lastCall.id : null);
+  // "live" = a call THIS page drives turn by turn. Earshot and phone calls are driven elsewhere.
+  const live = call?.status === "active" && !isEarshot(call) && !isPhone(call);
+  const phoneActive = isPhone(call) && call?.status === "active";
   const waiting = job !== null && !(isEarshot(call) && call?.ended_at);
   const partyName = task.contact?.name ?? "Carrier";
   const id = load.summary.load_id;
 
   useEffect(() => {
     api.personas().then(setPersonas).catch(() => setPersonas([]));
-    api.health().then((h) => setEarshotUp(!!h.earshot)).catch(() => setEarshotUp(false));
+    api.health().then((h) => { setEarshotUp(!!h.earshot); setPhoneReady(h.phone_ready === true); })
+      .catch(() => setEarshotUp(false));
     return () => { if (timer.current) window.clearInterval(timer.current); };
   }, []);
 
@@ -75,6 +84,23 @@ export default function CallPage({ load, task, onLoad }: { load: LoadDetail; tas
     }, POLL_MS);
     return () => { stopped = true; window.clearInterval(poll); };
   }, [job, task.load_id]);
+
+  // Phone: poll the load until the phone call's record has ended (or the page closes)
+  useEffect(() => {
+    if (!phoneCallId) return;
+    let stopped = false;
+    const poll = window.setInterval(async () => {
+      try {
+        const next = await api.load(task.load_id);
+        if (stopped) return;
+        const rec = next.calls.find((c) => c.id === phoneCallId);
+        if (rec) { setCall(rec); setShown(rec.turns.length); }
+        applyLoadRef.current(next);
+        if (rec?.status === "ended") window.clearInterval(poll);
+      } catch { /* a missed poll is fine; the next one tries again */ }
+    }, POLL_MS);
+    return () => { stopped = true; window.clearInterval(poll); };
+  }, [phoneCallId, task.load_id]);
 
   const run = useCallback(async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -140,6 +166,16 @@ export default function CallPage({ load, task, onLoad }: { load: LoadDetail; tas
     });
   }
 
+  async function callByPhone() {
+    await run(async () => {
+      setResolvedNote(null);
+      const r = await api.startPhone(task.id);
+      setCall(r.call);
+      setShown(r.call.turns.length);
+      setPhoneCallId(r.call.id);
+    });
+  }
+
   async function hangUp() {
     if (!call || !live) return;
     await run(async () => {
@@ -197,7 +233,7 @@ export default function CallPage({ load, task, onLoad }: { load: LoadDetail; tas
       {call ? (
         <section className="vstack" style={{ maxWidth: 760 }}>
           <span className="small muted">
-            {live || (isEarshot(call) && !call.ended_at) ? "Live call" : "Last call"}, {call.mode.replace("simulated:", "simulated, ").replace("earshot:", "Earshot, ")}, agent {call.brain}
+            {live || phoneActive || (isEarshot(call) && !call.ended_at) ? "Live call" : "Last call"}, {call.mode.replace("simulated:", "simulated, ").replace("earshot:", "Earshot, ")}, agent {call.brain}
             {call.status === "ended" && `, ${call.outcome ? humanize(call.outcome) : "no outcome, call again later"}`}
           </span>
           <Transcript turns={turns} confirmations={confirmations} partyName={partyName} interim={speech.interim} />
@@ -259,6 +295,23 @@ export default function CallPage({ load, task, onLoad }: { load: LoadDetail; tas
         <button type="button" className="pill go" onClick={callWithEarshot} disabled={busy || live || earshotUp === null}>
           {busy && !live ? "Opening Earshot" : job ? "Call again with Earshot" : "Call with Earshot"}
         </button>
+      )}
+
+      <h3 style={{ fontSize: "var(--text-md)" }}>Call by phone</h3>
+      {phoneActive ? (
+        <span className="mic" data-state="speaking" role="status"><span className="mic-light" aria-hidden="true" />
+          Phone call in progress, updating every 2 s</span>
+      ) : (
+        <div className="vstack" style={{ gap: "var(--space-xs)" }}>
+          <button type="button" className="pill soft" onClick={callByPhone} disabled={!phoneReady || busy || live || waiting}
+            aria-describedby="phone-why">
+            {phoneCallId ? "Call again by phone" : "Call by phone"}
+          </button>
+          <p id="phone-why" className="small muted phone-note">
+            {phoneReady ? `Twilio dials ${contact?.phone ?? "the contact"}. The agent says first that it is automated.`
+              : "Needs a Twilio number (not set up yet)"}
+          </p>
+        </div>
       )}
 
       <h3 style={{ fontSize: "var(--text-md)" }}>Or test it here</h3>

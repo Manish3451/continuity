@@ -202,3 +202,5 @@ table.fields th:last-child, table.fields td:last-child { width: 3.5em; }
 .wrap { overflow-wrap: anywhere; min-width: 0; }
 .row.actions { justify-content: flex-end; flex-wrap: nowrap; }
 @media (max-width: 40rem) { .row.actions { justify-content: flex-start; } .email .row .pill { flex: 1 1 auto; } }
+/* ---------- call by phone (Twilio, docs/PHONE.md) ---------- */
+.phone-note { margin: 0; }

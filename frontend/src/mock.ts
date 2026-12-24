@@ -5,6 +5,7 @@
 //
 // The keyword agent copies the real rule: a confirmation must quote the carrier's exact words.
 // "Call with Earshot" is faked too: a scripted call appears in load.calls a turn at a time.
+// "Call by phone" is not faked: phone_ready is false here, as on a server without Twilio keys.
 
 import {
   mailtoUrl,
@@ -449,7 +450,7 @@ function scriptEarshotCall(taskId: string, jobId: string) {
 
 export const mockApi: Api = {
   async health() {
-    return { llm: false, jev: false, vlm: false, ocr: false, brain: "keyword", earshot: true };
+    return { llm: false, jev: false, vlm: false, ocr: false, brain: "keyword", earshot: true, phone_ready: false };
   },
   async demoReset(): Promise<BatchSummary> {
     await wait(400);
@@ -575,5 +576,11 @@ export const mockApi: Api = {
     });
     refresh(load);
     return { task: clone(task), load: clone(load) };
+  },
+  async startPhone(taskId) {
+    await wait(200);
+    findTask(taskId);
+    // Like the real server without Twilio keys (503). The mock never pretends to dial a phone.
+    throw new Error("phone not configured: set the TWILIO_* keys in .env (docs/PHONE.md)");
   },
 };

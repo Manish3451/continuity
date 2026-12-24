@@ -3,6 +3,7 @@
     uvicorn app.main:app
       ├─ /api/...      app/api/routes.py
       ├─ /api/tasks/{id}/email[/sent]   app/api/email_routes.py
+      ├─ /api/twilio/... + /api/tasks/{id}/phone   app/api/twilio_routes.py (phone calls)
       ├─ /docs         FastAPI's automatic API page
       └─ /anything     backend/static/<file>, or static/index.html (single-page app fallback)
 
@@ -19,6 +20,7 @@ from fastapi.responses import FileResponse
 
 from app.api.email_routes import router as email_router
 from app.api.routes import router
+from app.api.twilio_routes import router as twilio_router
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
 
@@ -27,6 +29,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allo
                    allow_headers=["*"])
 app.include_router(router)
 app.include_router(email_router)  # /api/tasks/{id}/email, /email/sent (drafts only)
+app.include_router(twilio_router)  # /api/tasks/{id}/phone + /api/twilio/* (docs/PHONE.md)
 
 
 @app.get("/{path:path}", include_in_schema=False)

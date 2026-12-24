@@ -56,7 +56,7 @@ Frontend is served by the backend at `/` from `backend/static/` (SPA fallback to
 
 | method + path | body | returns |
 |---|---|---|
-| GET `/api/health` | | `{"llm": bool, "jev": bool, "vlm": bool, "ocr": bool, "brain": "llm"\|"keyword", "earshot": bool}` (keys present, never values) |
+| GET `/api/health` | | `{"llm": bool, "jev": bool, "vlm": bool, "ocr": bool, "brain": "llm"\|"keyword", "earshot": bool, "phone_ready": bool}` (keys present, never values) |
 | POST `/api/demo/reset` | | `BatchSummary`: clears the store and loads synthetic demo loads |
 | POST `/api/upload` | multipart `files` (many) | `BatchSummary` |
 | GET `/api/loads` | | `LoadSummary[]` |
@@ -73,6 +73,10 @@ Frontend is served by the backend at `/` from `backend/static/` (SPA fallback to
 | POST `/api/tasks/{task_id}/simulate` | `{"persona": str}` | `{"call": CallRecord, "load": LoadDetail}` |
 | POST `/api/tasks/{task_id}/earshot` | | `{"job_id", "url"}`; 502 if Earshot is unreachable, 503 if not configured (docs/EARSHOT_HANDOFF.md) |
 | POST `/api/integrations/earshot/events` | Earshot event, header `X-Handoff-Secret` | `{"ok": true, ...}`; 401 bad secret, 503 not configured, 404 unknown job |
+| POST `/api/tasks/{task_id}/phone` | optional `{"brain": "auto"\|"keyword"\|"llm"}` | `{"call": CallRecord (mode "phone"), "twilio_sid": str}`; 503 phone not configured, 404 no task, 400 bad / non-US / demo number, 502 Twilio refused (docs/PHONE.md) |
+| POST `/api/twilio/voice/{call_id}` | Twilio form, header `X-Twilio-Signature` | TwiML: disclosure + opening `<Say>`, `<Gather input="speech">`; 403 bad signature (Twilio only) |
+| POST `/api/twilio/gather/{call_id}` | Twilio form (`SpeechResult`), signed | TwiML: reply `<Say>` + `<Gather>`, or goodbye + `<Hangup/>`; 403 bad signature (Twilio only) |
+| POST `/api/twilio/status/{call_id}` | Twilio form (`CallStatus`), signed | 204; no-answer/busy/failed/canceled → NO_ANSWER (task RETRY), completed mid-call → call ended (Twilio only) |
 
 Shapes:
 ```
