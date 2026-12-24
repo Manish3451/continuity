@@ -1,8 +1,9 @@
 // Call page: one follow-up task, called by the agent. The logic is the old call drawer's, laid out
 // as the approved mock-up: queue │ transcript + reply box │ how to call + what was captured.
 //
-//   primary:  Call with Earshot  (the voice-agent app, new tab; docs/EARSHOT_HANDOFF.md)
-//               POST /tasks/{id}/earshot ─▶ open url ─▶ poll GET /loads/{id} every 2 s until the call ends
+//   primary:  Call with the voice agent, ON THIS PAGE (Earshot underneath; call/useEarshotCall.ts)
+//               pick a voice ─▶ POST /tasks/{id}/earshot ─▶ WebSocket to Earshot (mic in, agent's voice out)
+//               the agent leads the call; poll GET /loads/{id} every 2 s for the confirmations it records
 //   phone:    Call by phone (Twilio; docs/PHONE.md), disabled until /api/health says phone_ready
 //               POST /tasks/{id}/phone ─▶ poll GET /loads/{id} every 2 s ─▶ CallRecord (mode "phone") fills in
 //   test it here: Simulate (persona) | Talk (browser voice) | Type
@@ -13,6 +14,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type CallRecord, type EarshotJob, type FollowUpTask, type LoadDetail, type Persona } from "../api";
 import ConfirmationCard from "../call/ConfirmationCard";
+import { useEarshotCall, VOICES, type Voice } from "../call/useEarshotCall";
 import Transcript from "../call/Transcript";
 import { useSpeech } from "../call/useSpeech";
 import { ThreePane } from "../components/Shell";
@@ -40,7 +42,8 @@ export default function CallPage({ load, task, onLoad }: { load: LoadDetail; tas
   const timer = useRef<number | null>(null);
   const [earshotUp, setEarshotUp] = useState<boolean | null>(null);
   const [job, setJob] = useState<EarshotJob | null>(null);
-  const [tabBlocked, setTabBlocked] = useState(false);
+  const [voice, setVoice] = useState<Voice>(() => (localStorage.getItem("voice") as Voice) || "us_female");
+  const voiceCall = useEarshotCall();
   const [phoneReady, setPhoneReady] = useState(false);
   // The Twilio call we are watching (also one still running when the page is reopened).
   const [phoneCallId, setPhoneCallId] = useState<string | null>(isPhone(lastCall) && lastCall?.status === "active" ? lastCall.id : null);
@@ -151,18 +154,15 @@ export default function CallPage({ load, task, onLoad }: { load: LoadDetail; tas
     });
   }
 
-  async function callWithEarshot() {
-    const tab = window.open("", "_blank"); // open inside the click: browsers block window.open after an await
+  async function callWithVoice() {
+    localStorage.setItem("voice", voice);
     await run(async () => {
       setResolvedNote(null);
-      setTabBlocked(false);
-      try {
-        const j = await api.startEarshot(task.id);
-        if (tab) { tab.opener = null; tab.location.href = j.url; } else setTabBlocked(!window.open(j.url, "_blank"));
-        setCall(null);
-        setShown(0);
-        setJob(j);
-      } catch (e) { tab?.close(); throw e; }
+      const j = await api.startEarshot(task.id); // Earshot now holds the job: load, ask, allowed answers
+      setCall(null);
+      setShown(0);
+      setJob(j); // the poll below picks up the confirmations Earshot sends back
+      await voiceCall.start(j.ws_url, j.job_id, voice);
     });
   }
 
@@ -230,7 +230,29 @@ export default function CallPage({ load, task, onLoad }: { load: LoadDetail; tas
       </div>
       <p className="muted" style={{ marginTop: "calc(var(--space-md) * -1)" }}>{exceptionName(task.exception_code)}: {task.ask}</p>
 
-      {call ? (
+      {voiceCall.state !== "idle" && !(voiceCall.state === "ended" && call?.ended_at) ? (
+        <section className="vstack" style={{ maxWidth: 760 }}>
+          <div className="between">
+            <span className="mic" data-state={voiceCall.state === "speaking" ? "speaking" : voiceCall.state === "hearing" ? "listening" : "idle"} role="status">
+              <span className="mic-light" aria-hidden="true" />
+              {{ connecting: "Connecting", listening: "Your turn: speak as the carrier", hearing: "Hearing you", thinking: "Agent thinking",
+                speaking: `${VOICES.find((v) => v.id === voice)?.name ?? "Agent"} speaking`, ended: "Call ended", idle: "" }[voiceCall.state]}
+            </span>
+            {voiceCall.active && <button type="button" className="pill go sm" onClick={voiceCall.hangUp}>End call</button>}
+          </div>
+          <div className="turns" aria-live="polite" aria-label="Call transcript">
+            {voiceCall.lines.map((l, i) => (
+              <div key={i} className={`turn${l.who === "party" ? " them" : ""}`}>
+                <span className="who">{l.who === "agent" ? VOICES.find((v) => v.id === voice)?.name ?? "Agent" : `You, as ${partyName}`}</span>
+                {l.text}
+              </div>
+            ))}
+            {voiceCall.partial && <div className="turn them" style={{ opacity: 0.7 }}><span className="who">You, as {partyName}</span>{voiceCall.partial}</div>}
+          </div>
+          {voiceCall.error && <div className="notice err" role="alert">{voiceCall.error}</div>}
+          {resolvedNote && <div className="notice ok" role="status">The problem is resolved and the load is updated. {resolvedNote}</div>}
+        </section>
+      ) : call ? (
         <section className="vstack" style={{ maxWidth: 760 }}>
           <span className="small muted">
             {live || phoneActive || (isEarshot(call) && !call.ended_at) ? "Live call" : "Last call"}, {call.mode.replace("simulated:", "simulated, ").replace("earshot:", "Earshot, ")}, agent {call.brain}
@@ -281,20 +303,28 @@ export default function CallPage({ load, task, onLoad }: { load: LoadDetail; tas
       {confirmations.length === 0 ? <p className="small muted">Nothing yet. A confirmation only counts if it quotes the carrier’s exact words.</p>
         : confirmations.map((c, i) => <ConfirmationCard key={i} c={c} />)}
 
-      <h3 style={{ fontSize: "var(--text-md)" }}>Call with Earshot</h3>
+      <h3 style={{ fontSize: "var(--text-md)" }}>Call with the voice agent</h3>
       {earshotUp === false ? (
-        <p className="small muted">Start Earshot on port 8000 to call with your voice agent.</p>
-      ) : waiting && job ? (
-        <div className="vstack" style={{ gap: "var(--space-xs)" }}>
-          <span className="mic" data-state="speaking" role="status"><span className="mic-light" aria-hidden="true" />
-            {call && isEarshot(call) ? "Earshot call in progress" : "Waiting for the Earshot call"}</span>
-          <span className="small muted">Earshot opened in a new tab. Press Start there and answer as {partyName}.{" "}
-            <a href={job.url} target="_blank" rel="noreferrer">{tabBlocked ? "Open Earshot" : "Reopen the tab"}</a></span>
-        </div>
+        <p className="small muted">The voice service (Earshot) is not reachable right now. Try again in a minute.</p>
+      ) : voiceCall.active ? (
+        <p className="small muted">{VOICES.find((v) => v.id === voice)?.name} leads the call. Answer into your mic as {partyName}.
+          What the carrier agrees to shows up here as it is recorded.</p>
       ) : (
-        <button type="button" className="pill go" onClick={callWithEarshot} disabled={busy || live || earshotUp === null}>
-          {busy && !live ? "Opening Earshot" : job ? "Call again with Earshot" : "Call with Earshot"}
-        </button>
+        <div className="vstack" style={{ gap: "var(--space-xs)" }}>
+          <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+            <legend className="small muted" style={{ marginBottom: "var(--space-2xs)" }}>Voice</legend>
+            {VOICES.map((v) => (
+              <label key={v.id} className="persona">
+                <input type="radio" name="voice" value={v.id} checked={voice === v.id} onChange={() => setVoice(v.id)} />
+                <span><b>{v.name}</b><span className="why">{v.accent}</span></span>
+              </label>
+            ))}
+          </fieldset>
+          <button type="button" className="pill go" onClick={callWithVoice} disabled={busy || live || earshotUp === null}>
+            {busy ? "Starting the call" : job ? "Call again" : "Start the call"}
+          </button>
+          <p className="small muted">Uses your mic. The agent speaks first and says it is an automated assistant.</p>
+        </div>
       )}
 
       <h3 style={{ fontSize: "var(--text-md)" }}>Call by phone</h3>

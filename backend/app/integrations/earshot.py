@@ -117,7 +117,12 @@ def create_job(store: Store, task_id: str) -> dict[str, str]:
     store.put_job(job_id, {"task_id": task.id, "load_id": state.load_id, "created_at": now().isoformat()})
     state.log("user", "earshot_job_created", task_id=task.id, job_id=job_id)
     store.save(state)
-    return {"job_id": str(data.get("job_id") or job_id), "url": url}
+    # The in-app call: the browser opens Earshot's live-call socket itself (audio both ways), signed in with the
+    # same Supabase login as here. ws_url is that socket; the page sends {"type": "start", "case":
+    # "freight_followup", "awb": job_id, "voice": ...} and streams the mic.
+    ws = "wss://" + base.removeprefix("https://") if base.startswith("https://") else \
+        "ws://" + base.removeprefix("http://")
+    return {"job_id": str(data.get("job_id") or job_id), "url": url, "ws_url": ws + "/ws/duplex"}
 
 
 def reachable() -> bool:

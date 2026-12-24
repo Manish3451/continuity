@@ -1,4 +1,5 @@
-"""Optional login with Supabase (Google sign-in). OFF unless SUPABASE_JWT_SECRET is set in .env.
+"""Optional login with Supabase (Google sign-in). OFF unless SUPABASE_JWT_SECRET, or SUPABASE_URL +
+SUPABASE_ANON_KEY, are set. Shares Earshot's Supabase project, so one Google account works in both apps.
 
     browser ── signs in with Google at Supabase ──▶ gets an access token (a JWT)
     browser ── GET /api/loads   Authorization: Bearer <jwt> ──▶ require_user()
@@ -10,9 +11,12 @@
                                                                  ├─ email not in ALLOWED_EMAILS → 403
                                                                  └─ ok → request.state.user = {"email", "sub"}
 
-A JWT is three base64 parts: header.payload.signature. Supabase signs it with the project's JWT
-secret (HS256). We check the signature with the same secret, then "exp" (not expired) and
-"aud" == "authenticated" (a signed-in user, not the public anon key).
+A JWT is three base64 parts: header.payload.signature. Two ways Supabase signs it:
+    new projects (Earshot's): a private key (ES256). We check with the PUBLIC key from
+        {SUPABASE_URL}/auth/v1/.well-known/jwks.json (fetched once, cached): no secret needed.
+    older projects: the shared JWT secret (HS256), if SUPABASE_JWT_SECRET is set.
+Then "exp" (not expired), "aud" == "authenticated" (a signed-in user, not the public key), and for
+ES256 the issuer is this project.
 
 Plain <a href> links (document preview, packet PDF) cannot send a header, so GET requests may
 also pass the token as ?access_token=<jwt>.
@@ -38,8 +42,32 @@ def _cfg(key: str) -> str:
 
 
 def auth_required() -> bool:
-    """Fail closed: the JWT secret alone switches login on, even if SUPABASE_URL is missing."""
-    return bool(_cfg("SUPABASE_JWT_SECRET"))
+    """Fail closed: the JWT secret alone switches login on, even if SUPABASE_URL is missing.
+    Without it, SUPABASE_URL + SUPABASE_ANON_KEY switch on the public-key check."""
+    return bool(_cfg("SUPABASE_JWT_SECRET")) or bool(_cfg("SUPABASE_URL") and _cfg("SUPABASE_ANON_KEY"))
+
+
+_JWKS: dict[str, jwt.PyJWKClient] = {}
+
+
+def _jwks(issuer: str) -> jwt.PyJWKClient:
+    """The project's public keys, fetched once per issuer and cached (a rotated key id fetches again)."""
+    if issuer not in _JWKS:
+        _JWKS[issuer] = jwt.PyJWKClient(issuer + "/.well-known/jwks.json", cache_keys=True, timeout=10)
+    return _JWKS[issuer]
+
+
+def _decode(token: str) -> dict:
+    must = {"require": ["exp", "aud", "sub"]}
+    secret = _cfg("SUPABASE_JWT_SECRET")
+    if secret:
+        return jwt.decode(token, secret, algorithms=["HS256"], audience=AUDIENCE, options=must)
+    issuer = _cfg("SUPABASE_URL").rstrip("/") + "/auth/v1"
+    try:
+        key = _jwks(issuer).get_signing_key_from_jwt(token).key
+    except jwt.PyJWKClientError as e:
+        raise jwt.InvalidTokenError(str(e)) from e
+    return jwt.decode(token, key, algorithms=["ES256", "RS256"], audience=AUDIENCE, issuer=issuer, options=must)
 
 
 def public_config() -> dict:
@@ -63,8 +91,7 @@ def _unauthorized(detail: str) -> HTTPException:
 def verify(token: str) -> dict:
     """Check a Supabase access token. Returns its claims, or raises 401/403."""
     try:
-        claims = jwt.decode(token, _cfg("SUPABASE_JWT_SECRET"), algorithms=["HS256"], audience=AUDIENCE,
-                            options={"require": ["exp", "aud", "sub"]})
+        claims = _decode(token)
     except jwt.ExpiredSignatureError as e:
         raise _unauthorized("sign-in expired, please sign in again") from e
     except jwt.InvalidTokenError as e:

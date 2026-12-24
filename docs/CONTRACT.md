@@ -158,3 +158,14 @@ Login (`app/auth.py`), OFF unless `SUPABASE_JWT_SECRET` is set:
 - Every `/api` route needs `Authorization: Bearer <Supabase access token>` except `/api/health`, `/api/inbox/*` and `/api/integrations/*` (those have their own secrets). GET requests may pass `?access_token=` instead (for plain links: document preview, packet PDF).
 - Token check: HS256 signature with `SUPABASE_JWT_SECRET`, `exp` not passed, `aud == "authenticated"`. Missing/invalid/expired → 401 with `WWW-Authenticate: Bearer`.
 - `ALLOWED_EMAILS` (comma-separated, case-insensitive): if set, a valid token whose `email` is not listed → 403 `"this account is not invited"`.
+
+## In-app voice call (2026-12-24)
+`POST /api/tasks/{task_id}/earshot` now returns `{"job_id", "url", "ws_url"}`. `ws_url` is Earshot's live-call
+socket (`wss://<EARSHOT_URL host>/ws/duplex`). The Call page opens it itself with `?code=<Supabase access token>`
+(the same Google login as Earshot), sends `{"type": "start", "case": "freight_followup", "awb": job_id, "voice": v}`
+with `v` one of `us_female, us_male, us_female_2, us_male_2, uk_female, uk_male`, then streams the mic (16 kHz PCM)
+and plays the agent's voice (24 kHz PCM). Confirmations still come back by the webhook. The old "open Earshot in a
+new tab" button is gone; `url` is kept for debugging.
+
+Login: with `SUPABASE_URL` + `SUPABASE_ANON_KEY` set (and no `SUPABASE_JWT_SECRET`), tokens are checked with the
+project's public keys (ES256, `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`), issuer `{SUPABASE_URL}/auth/v1`.

@@ -536,7 +536,7 @@ export const mockApi: Api = {
     findTask(taskId); // throws if unknown, like the real 404
     const jobId = "J" + Array.from({ length: 12 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
     scriptEarshotCall(taskId, jobId);
-    return { job_id: jobId, url: `http://localhost:8000/?job=${jobId}#live%20call` };
+    return { job_id: jobId, url: `http://localhost:8000/?job=${jobId}#live%20call`, ws_url: "ws://localhost:8000/ws/duplex" };
   },
   async followups() {
     await wait(200);

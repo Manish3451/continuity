@@ -205,8 +205,8 @@ export type TurnResponse = {
   load: LoadDetail;
 };
 export type CallAndLoad = { call: CallRecord; load: LoadDetail };
-/** Earshot took the call job. Open `url` in a new tab; its CallRecord id will be "earshot-<job_id>". */
-export type EarshotJob = { job_id: string; url: string };
+/** Earshot took the call job. The page opens `ws_url` (the live call); its CallRecord id will be "earshot-<job_id>". */
+export type EarshotJob = { job_id: string; url: string; ws_url: string };
 /** Twilio is dialling. The CallRecord (mode "phone") fills in as the call goes; poll the load to see it. */
 export type PhoneCall = { call: CallRecord; twilio_sid: string };
 

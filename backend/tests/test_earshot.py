@@ -93,7 +93,8 @@ def test_create_job_sends_contract_body_and_secret(client, monkeypatch):
     r = client.post(f"/api/tasks/{TASK}/earshot")
     assert r.status_code == 200, r.text
     out = r.json()
-    assert set(out) == {"job_id", "url"} and out["url"].startswith("http://earshot.test/?job=J")
+    assert set(out) == {"job_id", "url", "ws_url"} and out["url"].startswith("http://earshot.test/?job=J")
+    assert out["ws_url"] == "ws://earshot.test/ws/duplex"  # the in-app call opens this socket
     req = seen[0]
     assert str(req.url) == "http://earshot.test/api/handoff/jobs" and req.method == "POST"
     assert req.headers["X-Handoff-Secret"] == SECRET

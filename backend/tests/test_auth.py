@@ -113,3 +113,48 @@ def test_email_and_phone_routes_need_login_but_twilio_webhooks_do_not(client, lo
     assert client.post("/api/tasks/T-1/phone").status_code == 401
     # Twilio calls these itself: login is skipped, and its own signature check answers instead (403, not 401)
     assert client.post("/api/twilio/voice/C-1").status_code != 401
+
+
+# ---- ES256: Earshot's Supabase project signs with a private key; we check with its public key ----
+
+
+class FakeJWKS:
+    """Stands in for jwt.PyJWKClient: hands back our test public key (no network)."""
+
+    def __init__(self, public_key):
+        self.public_key = public_key
+
+    def get_signing_key_from_jwt(self, token):
+        return type("Key", (), {"key": self.public_key})()
+
+
+@pytest.fixture
+def es256(monkeypatch):
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    private = ec.generate_private_key(ec.SECP256R1())
+    cfg = {"SUPABASE_URL": "https://shared-project.supabase.co", "SUPABASE_ANON_KEY": "sb_publishable_test"}
+    monkeypatch.setattr(auth, "_cfg", lambda key: cfg.get(key, ""))
+    monkeypatch.setattr(auth, "_jwks", lambda issuer: FakeJWKS(private.public_key()))
+
+    def make(iss="https://shared-project.supabase.co/auth/v1", exp_in=3600, key=private):
+        claims = {"sub": "user-1", "email": "ops@broker.example", "aud": "authenticated", "iss": iss,
+                  "exp": int(time.time()) + exp_in}
+        return jwt.encode(claims, key, algorithm="ES256")
+
+    return make
+
+
+def test_es256_login_switches_on_with_url_and_public_key(client, es256):
+    assert client.get("/api/health").json()["auth_required"] is True
+    assert client.get("/api/loads").status_code == 401
+    assert client.get("/api/loads", headers=bearer(es256())).status_code == 200
+
+
+def test_es256_rejects_wrong_issuer_expired_and_other_key(client, es256):
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    assert client.get("/api/loads", headers=bearer(es256(iss="https://other.supabase.co/auth/v1"))).status_code == 401
+    assert client.get("/api/loads", headers=bearer(es256(exp_in=-10))).status_code == 401
+    stranger = ec.generate_private_key(ec.SECP256R1())
+    assert client.get("/api/loads", headers=bearer(es256(key=stranger))).status_code == 401
