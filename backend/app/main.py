@@ -2,6 +2,7 @@
 
     uvicorn app.main:app
       ├─ /api/...      app/api/routes.py
+      ├─ /api/tasks/{id}/email[/sent]   app/api/email_routes.py
       ├─ /docs         FastAPI's automatic API page
       └─ /anything     backend/static/<file>, or static/index.html (single-page app fallback)
 
@@ -16,6 +17,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
+from app.api.email_routes import router as email_router
 from app.api.routes import router
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
@@ -24,6 +26,7 @@ app = FastAPI(title="Continuity AI", description="Back-office desk for freight b
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["*"],
                    allow_headers=["*"])
 app.include_router(router)
+app.include_router(email_router)  # /api/tasks/{id}/email, /email/sent (drafts only)
 
 
 @app.get("/{path:path}", include_in_schema=False)

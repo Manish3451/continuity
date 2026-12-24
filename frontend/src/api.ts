@@ -202,6 +202,12 @@ export type CallAndLoad = { call: CallRecord; load: LoadDetail };
 /** Earshot took the call job. Open `url` in a new tab; its CallRecord id will be "earshot-<job_id>". */
 export type EarshotJob = { job_id: string; url: string };
 
+/** Sprint C1: a chase email draft (backend/app/followup/email.py). Continuity does not send it. */
+export type EmailDraft = { to: string; subject: string; body: string; mailto: string };
+/** What the person really sent, if they edited the draft. */
+export type EmailSent = { to?: string; subject?: string; user?: string };
+export type TaskAndLoad = { task: FollowUpTask; load: LoadDetail };
+
 // ---------- the client ----------
 
 export interface Api {
@@ -221,6 +227,8 @@ export interface Api {
   startEarshot(taskId: string): Promise<EarshotJob>;
   followups(): Promise<FollowUpRow[]>;
   documentText(loadId: string, filename: string): Promise<DocumentText>;
+  emailDraft(taskId: string): Promise<EmailDraft>;
+  markEmailSent(taskId: string, sent?: EmailSent): Promise<TaskAndLoad>;
 }
 
 /** Error with the server's message, so screens can show what broke. */
@@ -277,7 +285,15 @@ export const realApi: Api = {
   startEarshot: (taskId) => request(`/api/tasks/${enc(taskId)}/earshot`, { method: "POST" }),
   followups: () => request("/api/followups"),
   documentText: (loadId, filename) => request(`/api/loads/${enc(loadId)}/documents/${enc(filename)}/text`),
+  emailDraft: (taskId) => request(`/api/tasks/${enc(taskId)}/email`),
+  markEmailSent: (taskId, sent) => request(`/api/tasks/${enc(taskId)}/email/sent`, json(sent ?? {})),
 };
+
+/** mailto: link (RFC 6068), the same encoding as the backend: %20 spaces, %0D%0A line breaks. */
+export function mailtoUrl(to: string, subject: string, body: string): string {
+  const crlf = body.replace(/\r?\n/g, "\r\n");
+  return `mailto:${encodeURIComponent(to.trim()).replace(/%40/g, "@")}?subject=${enc(subject)}&body=${enc(crlf)}`;
+}
 
 // Which client is live. Decided once at start-up by connect().
 export let api: Api = realApi;

@@ -1,7 +1,7 @@
 // Follow-ups: every chase task on every load, by status.
 //
 //   tabs: Open | Calling | Waiting | Needs a person | Resolved     (#/followups?status=resolved)
-//   table: load, what we need, who, amount, status, call
+//   table: load, what we need, who, amount, status, call or email
 //   states: loading · empty · error
 
 import { useCallback, useEffect, useState } from "react";
@@ -66,8 +66,14 @@ export default function FollowupsPage({ params }: { params: URLSearchParams }) {
                     <td data-l="Amount" className="num big">{r.amount != null ? money(r.amount) : "–"}</td>
                     <td data-l="Status"><TaskTag status={r.status} /></td>
                     <td data-l="">
-                      <a className={`pill sm ${r.status === "resolved" ? "quiet" : "go"}`} href={href(`/loads/${r.load_id}/call`, { task: r.task_id })}
-                        onClick={(e) => e.stopPropagation()}>{r.status === "resolved" ? "See call" : "Call"}</a>
+                      <div className="row actions">
+                        <a className={`pill sm ${r.status === "resolved" ? "quiet" : "go"}`} href={href(`/loads/${r.load_id}/call`, { task: r.task_id })}
+                          onClick={(e) => e.stopPropagation()}>{r.status === "resolved" ? "See call" : "Call"}</a>
+                        {r.status !== "resolved" && (
+                          <a className="pill soft sm" href={href(`/loads/${r.load_id}/email`, { task: r.task_id })}
+                            onClick={(e) => e.stopPropagation()}>Email</a>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

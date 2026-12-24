@@ -1,7 +1,7 @@
 // Load overview: what is held and why, in one screen.
 //
 //   held figure  │  water light with the rule-check summary
-//   what blocks billing: each open problem, its follow-up, Call / Resolve by hand
+//   what blocks billing: each open problem, its follow-up, Call / Email / Resolve by hand
 //   documents: what was read, how, how many fields
 //   side: activity (plain English, newest first) + the next step
 //
@@ -72,7 +72,10 @@ export function OverviewMain({ load, resolving, onLoad }: { load: LoadDetail; re
                       <td data-l="">
                         <div className="row" style={{ justifyContent: "flex-end" }}>
                           {task && task.status !== "resolved" && (
-                            <a className="pill go sm" href={href(`/loads/${id}/call`, { task: task.id })}>Call</a>
+                            <>
+                              <a className="pill go sm" href={href(`/loads/${id}/call`, { task: task.id })}>Call</a>
+                              <a className="pill soft sm" href={href(`/loads/${id}/email`, { task: task.id })}>Email</a>
+                            </>
                           )}
                           {e.code !== resolving && (
                             <button type="button" className="pill quiet sm" onClick={() => go(`/loads/${id}`, { resolve: e.code })}>Resolve</button>
@@ -154,8 +157,9 @@ export function OverviewSide({ load }: { load: LoadDetail }) {
         <div className="confirm">
           <div className="row" style={{ justifyContent: "space-between" }}><b style={{ fontWeight: 500 }}>Next step</b><TaskTag status={next.status} /></div>
           <span className="small">{next.ask}</span>
-          <div className="row">
+          <div className="row" style={{ justifyContent: "flex-start" }}>
             <a className="pill go sm" href={href(`/loads/${load.summary.load_id}/call`, { task: next.id })}>Call {next.contact?.name ?? "the carrier"}</a>
+            <a className="pill soft sm" href={href(`/loads/${load.summary.load_id}/email`, { task: next.id })}>Email</a>
           </div>
         </div>
       )}

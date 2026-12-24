@@ -192,3 +192,13 @@ table.fields th:last-child, table.fields td:last-child { width: 3.5em; }
 .pill.fieldbtn { padding: 0; height: auto; white-space: normal; text-align: start; justify-content: flex-start; }
 .segments, .sechead > .segments { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
 @media (max-width: 40rem) { table.stack td.big { font-size: var(--text-md); } }
+
+/* ---------- email draft (Sprint C1) ---------- */
+.email { max-width: 760px; }
+.field { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
+.field label { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-2); }
+.textarea { width: 100%; min-width: 0; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-inner); border: 1px solid var(--color-muted); background: var(--color-light); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-sm); line-height: 1.55; resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; }
+.textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.wrap { overflow-wrap: anywhere; min-width: 0; }
+.row.actions { justify-content: flex-end; flex-wrap: nowrap; }
+@media (max-width: 40rem) { .row.actions { justify-content: flex-start; } .email .row .pill { flex: 1 1 auto; } }

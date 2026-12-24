@@ -113,3 +113,24 @@ Datetimes are ISO strings. Money is a number (USD).
 - Parser chains become e.g. `pdf: [pypdf, rapidocr, vlm]`, `image: [rapidocr, vlm]`; Azure/LLMWhisperer slots stay as not-configured.
 - `verify.py`: a value must be supported by its quote (the number/date/name actually appears in the quoted line), else rejected; low OCR confidence → flag. Called from `extract.py`.
 - `router.py`: records parser success per document type (Toolwise idea) and can reorder chains.
+
+## Sprint C1: email follow-up (drafts only)
+Continuity writes the chase email; a person sends it from their own mail app. Nothing is sent by the server.
+Router: `backend/app/api/email_routes.py`. Templates: `backend/app/followup/email.py` (no LLM: fixed templates,
+numbers from `task.facts`, quotes from the load's documents).
+
+| method + path | body | returns |
+|---|---|---|
+| GET `/api/tasks/{task_id}/email` | | `EmailDraft`; 404 unknown task |
+| POST `/api/tasks/{task_id}/email/sent` | optional `{"to": str, "subject": str, "user": str}` (what was really sent) | `{"task": FollowUpTask, "load": LoadDetail}`; 404 unknown task |
+
+```
+EmailDraft = {"to": str,        # dispatcher email from the rate con, "" if unknown
+              "subject": str,   # "LD-1043: signed POD needed"
+              "body": str,      # plain text, "\n" line breaks, ends with a signature placeholder
+              "mailto": str}    # "mailto:<to>?subject=...&body=..." (RFC 6068, %20 spaces, %0D%0A breaks)
+```
+Templates: `POD_MISSING`, `POD_UNSIGNED`, `OSD_NOTED`, `LINEHAUL_MISMATCH`, `LUMPER_*`, `DETENTION_*`,
+`RATE_CON_MISSING`, and a generic fallback (also used when a template's numbers are missing).
+Mark as sent: adds audit event `email_marked_sent` (actor `user:<user>`, detail `task_id, code, to, subject,
+status_before, status_after`) and moves the task from `open`/`retry` to `waiting_document`. Other statuses stay.

@@ -28,9 +28,12 @@ export function LoadTasksMain({ load }: { load: LoadDetail }) {
                   <td data-l="Status"><TaskTag status={t.status} /></td>
                   <td data-l="Calls" className="num">{calls.length}</td>
                   <td data-l="">
-                    {t.status !== "resolved"
-                      ? <a className="pill go sm" href={href(`/loads/${id}/call`, { task: t.id })}>Call</a>
-                      : <a className="pill quiet sm" href={href(`/loads/${id}/call`, { task: t.id })}>See call</a>}
+                    {t.status !== "resolved" ? (
+                      <div className="row actions">
+                        <a className="pill go sm" href={href(`/loads/${id}/call`, { task: t.id })}>Call</a>
+                        <a className="pill soft sm" href={href(`/loads/${id}/email`, { task: t.id })}>Email</a>
+                      </div>
+                    ) : <a className="pill quiet sm" href={href(`/loads/${id}/call`, { task: t.id })}>See call</a>}
                   </td>
                 </tr>
               );

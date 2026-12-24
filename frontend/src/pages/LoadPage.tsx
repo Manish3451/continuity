@@ -6,6 +6,7 @@
 //   #/loads/LD-1042/followups   Follow-ups
 //   #/loads/LD-1042/packet      Audit packet
 //   #/loads/LD-1042/call        Call           (?task=...)
+//   #/loads/LD-1042/email       Email draft    (?task=...)
 
 import { LoadHeader, ThreePane, TopBar } from "../components/Shell";
 import { ErrorBox, Loading } from "../components/ui";
@@ -13,6 +14,7 @@ import { useLoad } from "../data";
 import { go } from "../router";
 import { lineItems } from "../views";
 import CallPage from "./CallPage";
+import EmailPage from "./EmailPage";
 import { DocsMain, DocsSide, useDocText } from "./DocsPage";
 import { LineSide, LinesMain } from "./LinesPage";
 import { LoadTasksMain } from "./LoadTasksPage";
@@ -23,7 +25,7 @@ export default function LoadPage({ loadId, tab, params }: { loadId: string; tab:
   const { load, error, reload, setLoad } = useLoad(loadId);
   const file = params.get("file") ?? load?.documents[0]?.filename;
   const doc = useDocText(loadId, tab === "docs" ? file : undefined);
-  const section = tab === "packet" ? "packets" : tab === "followups" || tab === "call" ? "followups" : "loads";
+  const section = tab === "packet" ? "packets" : tab === "followups" || tab === "call" || tab === "email" ? "followups" : "loads";
 
   if (error) {
     return (<><TopBar current={section} /><main className="page"><ErrorBox title={`${loadId} did not load.`} onRetry={reload}>{error}</ErrorBox></main></>);
@@ -32,10 +34,11 @@ export default function LoadPage({ loadId, tab, params }: { loadId: string; tab:
     return (<><TopBar current={section} /><ThreePane loadId={loadId} tab={tab}><Loading rows={6} /></ThreePane></>);
   }
 
-  if (tab === "call") {
+  if (tab === "call" || tab === "email") {
     const task = load.tasks.find((t) => t.id === params.get("task")) ?? load.tasks.find((t) => t.status !== "resolved") ?? load.tasks[0];
     if (!task) { go(`/loads/${loadId}/followups`); return null; }
-    return (<><TopBar current="followups" /><CallPage key={task.id} load={load} task={task} onLoad={setLoad} /></>);
+    const Page = tab === "email" ? EmailPage : CallPage;
+    return (<><TopBar current="followups" /><Page key={task.id} load={load} task={task} onLoad={setLoad} /></>);
   }
 
   const rows = lineItems(load);

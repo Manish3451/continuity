@@ -6,9 +6,11 @@
 // The keyword agent copies the real rule: a confirmation must quote the carrier's exact words.
 // "Call with Earshot" is faked too: a scripted call appears in load.calls a turn at a time.
 
-import type {
-  Api, AuditEvent, BatchSummary, CallRecord, Confirmation, ConfirmationType, DocumentInfo,
-  FieldValue, FollowUpTask, LoadDetail, LoadExceptionView, LoadSummary, Persona,
+import {
+  mailtoUrl,
+  type Api, type AuditEvent, type BatchSummary, type CallRecord, type Confirmation, type ConfirmationType,
+  type DocumentInfo, type EmailDraft, type FieldValue, type FollowUpTask, type LoadDetail, type LoadExceptionView,
+  type LoadSummary, type Persona,
 } from "./api";
 
 const now = () => new Date().toISOString().slice(0, 19);
@@ -210,6 +212,32 @@ function findTask(taskId: string): [LoadDetail, FollowUpTask] {
 
 function summaries(): LoadSummary[] {
   return Object.values(store).map((l) => clone(l.summary));
+}
+
+// ---------- email drafts (a short copy of backend/app/followup/email.py) ----------
+
+const EMAIL_SUBJECT: Record<string, string> = {
+  POD_MISSING: "signed POD needed", POD_UNSIGNED: "signed POD needed", OSD_NOTED: "damage noted on the POD",
+  LINEHAUL_MISMATCH: "linehaul rate does not match", RATE_CON_MISSING: "signed rate con needed",
+  LUMPER_OVER_CAP: "lumper above the rate con cap", LUMPER_DUPLICATE: "possible duplicate lumper receipt",
+  DETENTION_OVERCLAIMED: "detention amount does not match the rate con",
+  DETENTION_NO_EVIDENCE: "in and out times needed for detention",
+};
+
+function mockDraft(task: FollowUpTask): EmailDraft {
+  const name = task.contact?.name?.split(" ")[0];
+  const carrier = task.facts.carrier ? ` (${String(task.facts.carrier)})` : "";
+  const body = [
+    name ? `Hi ${name},` : "Hello,", "",
+    `We are closing out billing for load ${task.load_id}${carrier}. We need one thing from you.`, "",
+    "What we need:", `- ${task.ask}`, "",
+    "To settle it:", "- Reply to this email with the answer or the document.", "",
+    `Please keep ${task.load_id} in the subject line when you reply.`, "",
+    "Thank you,", "[Your name]", "[Your brokerage], billing", "[Your phone]",
+  ].join("\n");
+  const to = task.contact?.email ?? "";
+  const subject = `${task.load_id}: ${EMAIL_SUBJECT[task.exception_code] ?? "follow-up needed"}`;
+  return { to, subject, body, mailto: mailtoUrl(to, subject, body) };
 }
 
 // ---------- the keyword agent (a copy of the free baseline's idea) ----------
@@ -530,5 +558,22 @@ export const mockApi: Api = {
     const lines = fields.filter((f) => f.quote).map((f) => ({ number: f.line ?? 0, text: f.quote ?? "", confidence: 1 }))
       .sort((a, b) => a.number - b.number);
     return { filename, doc_type: d.doc_type ?? undefined, parser: "mock", pages: [{ number: 1, needs_ocr: false, lines }], fields };
+  },
+  async emailDraft(taskId) {
+    await wait(150);
+    return mockDraft(findTask(taskId)[1]);
+  },
+  async markEmailSent(taskId, sent) {
+    await wait(200);
+    const [load, task] = findTask(taskId);
+    const draft = mockDraft(task);
+    const before = task.status;
+    if (task.status === "open" || task.status === "retry") task.status = "waiting_document";
+    audit(load, `user:${sent?.user ?? "you"}`, "email_marked_sent", {
+      task_id: task.id, code: task.exception_code, to: sent?.to || draft.to, subject: sent?.subject || draft.subject,
+      status_before: before, status_after: task.status,
+    });
+    refresh(load);
+    return { task: clone(task), load: clone(load) };
   },
 };

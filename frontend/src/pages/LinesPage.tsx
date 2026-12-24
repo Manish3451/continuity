@@ -10,7 +10,7 @@
 import type { LineItem, LoadDetail } from "../api";
 import { Empty, Fig, LineTag, Quote, Tag } from "../components/ui";
 import { docTypeShort, exceptionName, humanize, money, moneyExact, showValue, when } from "../format";
-import { go } from "../router";
+import { go, href } from "../router";
 import { kindName, lineItems, money as held } from "../views";
 
 type View = "both" | "customer" | "carrier";
@@ -162,7 +162,10 @@ export function LineSide({ load, selected }: { load: LoadDetail; selected: strin
       ))}
       <div className="row">
         {task && task.status !== "resolved" && (
-          <a className="pill go sm" href={`#/loads/${load.summary.load_id}/call?task=${task.id}`}>Call {task.contact?.name ?? "the carrier"}</a>
+          <>
+            <a className="pill go sm" href={`#/loads/${load.summary.load_id}/call?task=${task.id}`}>Call {task.contact?.name ?? "the carrier"}</a>
+            <a className="pill soft sm" href={href(`/loads/${load.summary.load_id}/email`, { task: task.id })}>Email</a>
+          </>
         )}
         {exc.length > 0 && (
           <button type="button" className="pill soft sm" onClick={() => go(`/loads/${load.summary.load_id}`, { resolve: exc[0].code })}>
