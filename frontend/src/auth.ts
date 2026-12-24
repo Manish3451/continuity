@@ -71,9 +71,12 @@ export function captureRedirect() {
   window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/`);
 }
 
-/** Where the "Sign in with Google" button goes. */
+/**
+ * Where the "Sign in with Google" button goes. Supabase is asked to send the user back to the site root
+ * (the address on its allowed list), and site/js/site.js forwards "/#access_token=..." on to /app/.
+ */
 export function signInUrl(c: AuthConfig): string {
-  const back = `${window.location.origin}${window.location.pathname}`;
+  const back = `${window.location.origin}/`;
   return `${c.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
 }
 

@@ -5,6 +5,8 @@
 //   4. the demo form: no server yet, so it opens an email to the address in data-mailto
 
 if (location.pathname === "/" && location.hash.startsWith("#/")) location.replace("/app/" + location.hash);
+//   1b. Google sign-in returns to "/" with the session in the fragment: hand it to the app
+if (location.pathname === "/" && /(^#|&)(access_token|error)=/.test(location.hash)) location.replace("/app/" + location.hash);
 
 document.querySelectorAll("canvas[data-light]").forEach((cv) => {
   const ctx = cv.getContext("2d");
