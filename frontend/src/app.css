@@ -192,3 +192,10 @@ table.fields th:last-child, table.fields td:last-child { width: 3.5em; }
 .pill.fieldbtn { padding: 0; height: auto; white-space: normal; text-align: start; justify-content: flex-start; }
 .segments, .sechead > .segments { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
 @media (max-width: 40rem) { table.stack td.big { font-size: var(--text-md); } }
+
+/* ---------- email inbox note + sign-in page (docs/LOGIN_AND_INBOX.md) ---------- */
+.inbox p { max-width: 72ch; }
+.inbox .kv { max-width: 720px; }
+.inbox .kv dd { text-align: start; overflow-wrap: anywhere; }
+.signin { max-width: 480px; padding-top: var(--space-2xl); }
+.signin .pill { align-self: flex-start; }

@@ -4,6 +4,7 @@
 //   screen ──calls──▶ api.loads() ──fetch──▶ /api/loads   (real backend)
 //                                   └──or──▶ mock.ts       (VITE_MOCK=1, or /api/health failed)
 
+import { authHeaders, forget, signedIn, withToken } from "./auth";
 import { mockApi } from "./mock";
 
 // ---------- shapes (match docs/CONTRACT.md and backend/app/followup/models.py) ----------
@@ -11,6 +12,10 @@ import { mockApi } from "./mock";
 export type Health = {
   llm: boolean; jev: boolean; vlm: boolean; ocr: boolean; brain: "llm" | "keyword";
   earshot: boolean; // is the Earshot voice-agent app reachable (docs/EARSHOT_HANDOFF.md)
+  // Optional Google sign-in (docs/LOGIN_AND_INBOX.md). The URL and anon key are public by design.
+  auth_required?: boolean;
+  supabase_url?: string;
+  supabase_anon_key?: string;
 };
 
 export type LoadSummary = {
@@ -233,7 +238,12 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, init);
+  const headers = { ...(init?.headers as Record<string, string> | undefined), ...(await authHeaders()) };
+  const res = await fetch(path, { ...init, headers });
+  if (res.status === 401 && signedIn()) {
+    forget(); // the sign-in expired or was revoked: reload shows the sign-in page
+    window.location.reload();
+  }
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`;
     try {
@@ -265,8 +275,9 @@ export const realApi: Api = {
   },
   loads: () => request("/api/loads"),
   load: (id) => request(`/api/loads/${enc(id)}`),
-  documentUrl: (loadId, filename) => `/api/loads/${enc(loadId)}/documents/${enc(filename)}`,
-  packetUrl: (loadId) => `/api/loads/${enc(loadId)}/packet.pdf`,
+  // Plain links cannot send a header, so these carry the sign-in token in the URL (only when signed in).
+  documentUrl: (loadId, filename) => withToken(`/api/loads/${enc(loadId)}/documents/${enc(filename)}`),
+  packetUrl: (loadId) => withToken(`/api/loads/${enc(loadId)}/packet.pdf`),
   resolve: (loadId, code, note, user) =>
     request(`/api/loads/${enc(loadId)}/exceptions/${enc(code)}/resolve`, json({ note, user })),
   personas: () => request("/api/personas"),

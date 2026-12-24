@@ -70,8 +70,8 @@ def test_health_reports_booleans_only(client, monkeypatch):
 
     monkeypatch.setattr(earshot, "reachable", lambda: False)  # no real network
     h = client.get("/api/health").json()
-    assert set(h) == {"llm", "jev", "vlm", "ocr", "brain", "earshot"}
-    assert all(isinstance(h[k], bool) for k in ("llm", "jev", "vlm", "ocr", "earshot"))
+    assert set(h) == {"llm", "jev", "vlm", "ocr", "brain", "earshot", "auth_required"}
+    assert all(isinstance(h[k], bool) for k in ("llm", "jev", "vlm", "ocr", "earshot", "auth_required"))
     assert h["brain"] in ("llm", "keyword")
 
 
