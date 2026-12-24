@@ -7,7 +7,8 @@
 //   #/loads/LD-1042[/tab]   One load       (overview, lines, docs, followups, packet, call)
 
 import { useEffect } from "react";
-import { DataProvider, useData } from "./data";
+import SignIn from "./components/SignIn";
+import { DataProvider, needsSignIn, useData } from "./data";
 import FollowupsPage from "./pages/FollowupsPage";
 import LoadPage from "./pages/LoadPage";
 import LoadsPage from "./pages/LoadsPage";
@@ -28,6 +29,7 @@ function Pages() {
   }, [loadId, route.path]);
 
   if (health === null) return <main className="page"><span className="skeleton" style={{ width: 240 }} aria-label="Connecting" /></main>;
+  if (needsSignIn(health)) return <SignIn />;
   if (loadId) return <LoadPage key={loadId} loadId={loadId} tab={tab} params={route.params} />;
   if (route.path === "/upload") return <UploadPage />;
   if (route.path === "/followups") return <FollowupsPage params={route.params} />;

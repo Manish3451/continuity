@@ -5,7 +5,8 @@
 //   useLoad(id)     one load's detail, with reload() and setLoad() (calls return the updated load)
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, connect, type Health, type LoadDetail, type LoadSummary } from "./api";
+import { api, connect, usingMock, type Health, type LoadDetail, type LoadSummary } from "./api";
+import { authConfig, configure, signedIn } from "./auth";
 
 type Data = {
   health: Health | null;
@@ -31,10 +32,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    connect().then((h) => { setHealth(h); refreshLoads(); });
+    connect().then((h) => {
+      configure(authConfig(h)); // optional sign-in (src/auth.ts)
+      setHealth(h);
+      if (!needsSignIn(h)) refreshLoads();
+    });
   }, [refreshLoads]);
 
   return <Ctx.Provider value={{ health, loads, loadsError, refreshLoads }}>{children}</Ctx.Provider>;
+}
+
+/** Login is on (backend/app/auth.py) and nobody is signed in yet: App shows the sign-in page. */
+export function needsSignIn(h: Health | null): boolean {
+  return !!h?.auth_required && !usingMock && !signedIn();
 }
 
 export function useData(): Data {

@@ -16,3 +16,6 @@ backend/data/*.json
 
 # Hallmark design log (local)
 .hallmark/
+
+# agent worktrees (local only)
+.claude/

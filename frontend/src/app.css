@@ -204,3 +204,9 @@ table.fields th:last-child, table.fields td:last-child { width: 3.5em; }
 @media (max-width: 40rem) { .row.actions { justify-content: flex-start; } .email .row .pill { flex: 1 1 auto; } }
 /* ---------- call by phone (Twilio, docs/PHONE.md) ---------- */
 .phone-note { margin: 0; }
+/* ---------- email inbox note + sign-in page (docs/LOGIN_AND_INBOX.md) ---------- */
+.inbox p { max-width: 72ch; }
+.inbox .kv { max-width: 720px; }
+.inbox .kv dd { text-align: start; overflow-wrap: anywhere; }
+.signin { max-width: 480px; padding-top: var(--space-2xl); }
+.signin .pill { align-self: flex-start; }

@@ -138,3 +138,23 @@ Templates: `POD_MISSING`, `POD_UNSIGNED`, `OSD_NOTED`, `LINEHAUL_MISMATCH`, `LUM
 `RATE_CON_MISSING`, and a generic fallback (also used when a template's numbers are missing).
 Mark as sent: adds audit event `email_marked_sent` (actor `user:<user>`, detail `task_id, code, to, subject,
 status_before, status_after`) and moves the task from `open`/`retry` to `waiting_document`. Other statuses stay.
+
+## Sprint D: email inbox + optional login (2026-12-24)
+
+| method + path | body | returns |
+|---|---|---|
+| GET `/api/health` | | adds `"auth_required": bool`; when login is on and `SUPABASE_URL` is set, also `"supabase_url"` and `"supabase_anon_key"` (both public by design) |
+| POST `/api/inbox/email` | raw email: body with `Content-Type: message/rfc822`, or multipart field `file` (.eml); header `X-Inbox-Secret` | `BatchSummary` + `"email": {"from","subject","date","message_id","attachments": str[],"skipped": [{"filename","reason"}]}` + `"duplicate": bool` |
+| POST `/api/inbox/webhook` | `{"from", "subject"?, "date"?, "message_id"?, "attachments": [{"filename","content_base64","content_type"?,"content_id"?}]}`; header `X-Inbox-Secret` | same as `/api/inbox/email` |
+
+Inbox (`app/api/inbox_routes.py`, `app/integrations/inbox.py`):
+- `INBOX_SECRET` unset → 503 `"inbox not configured"`; header missing or wrong → 401 (constant-time compare).
+- Keeps PDF, JPG/PNG, CSV; TIFF is converted to one PDF; HEIC and other types are listed in `skipped`. Inline images under 10 KB (signature logos) are skipped.
+- Ingested with actor `email:<from address>`. The same Message-ID (or, without one, the same content hash) is ingested once; repeats return `"duplicate": true` and empty lists. Ids are kept in SQLite table `inbox_messages`.
+- 413 over ~30 MB, 415 wrong content type, 400 bad base64.
+- The webhook JSON is a generic shape: Postmark / SendGrid / Mailgun inbound parse need a small adapter that renames their fields.
+
+Login (`app/auth.py`), OFF unless `SUPABASE_JWT_SECRET` is set:
+- Every `/api` route needs `Authorization: Bearer <Supabase access token>` except `/api/health`, `/api/inbox/*` and `/api/integrations/*` (those have their own secrets). GET requests may pass `?access_token=` instead (for plain links: document preview, packet PDF).
+- Token check: HS256 signature with `SUPABASE_JWT_SECRET`, `exp` not passed, `aud == "authenticated"`. Missing/invalid/expired → 401 with `WWW-Authenticate: Bearer`.
+- `ALLOWED_EMAILS` (comma-separated, case-insensitive): if set, a valid token whose `email` is not listed → 403 `"this account is not invited"`.

@@ -5,6 +5,8 @@
 //
 // Files are matched to loads by load number on the server, so sending them one by one still
 // builds the same loads as sending them together.
+//
+//   "Or forward an email": text only, how the email inbox works (backend/app/api/inbox_routes.py)
 
 import { useRef, useState } from "react";
 import { api, type FileResult } from "../api";
@@ -93,6 +95,8 @@ export default function UploadPage() {
           </section>
         )}
 
+        <ForwardEmail />
+
         {!busy && touched.length > 0 && (
           <div className="row">
             {touched.map((id) => <a key={id} className="pill go" href={href(`/loads/${id}`)}>Open {id}</a>)}
@@ -100,5 +104,27 @@ export default function UploadPage() {
         )}
       </main>
     </>
+  );
+}
+
+/** Short how-to for the email inbox. Text only, no backend call. */
+function ForwardEmail() {
+  const base = window.location.origin;
+  return (
+    <section className="sec inbox" aria-labelledby="inbox-title">
+      <div className="sechead"><h2 id="inbox-title">Or forward an email</h2></div>
+      <p className="muted">
+        Carriers can email PODs and receipts instead. Once the app is deployed, an inbound-email service
+        (Postmark, SendGrid or Mailgun) receives mail at an address you pick and posts it here. PDF, JPG,
+        PNG, TIFF and CSV attachments are read, small signature logos are skipped, and the same email
+        twice is read once.
+      </p>
+      <dl className="kv">
+        <dt>Webhook</dt><dd>{base}/api/inbox/webhook</dd>
+        <dt>Raw email</dt><dd>{base}/api/inbox/email</dd>
+        <dt>Header</dt><dd>X-Inbox-Secret, the INBOX_SECRET value on the server</dd>
+      </dl>
+      <p className="small muted">The inbox stays off until INBOX_SECRET is set. Setup steps are in docs/LOGIN_AND_INBOX.md.</p>
+    </section>
   );
 }

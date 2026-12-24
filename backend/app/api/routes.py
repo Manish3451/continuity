@@ -18,7 +18,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from app import config
+from app import auth, config
 from app.api import service, views
 from app.demo import reset_demo
 from app.followup.resolve import resolve_manually
@@ -57,11 +57,13 @@ def _load(load_id: str) -> LoadState:
 
 @router.get("/health")
 def health() -> dict:
-    """Which keys are present (never their values) and which free tools are installed."""
+    """Which keys are present (never their values), which free tools are installed, and whether
+    sign-in is on (plus the public Supabase URL and anon key the browser needs to start it)."""
     llm = bool(config.get("LLM_API_KEY"))
     return {"llm": llm, "jev": bool(config.get("TYPESAFE_API_KEY")), "vlm": llm and config.get("VLM_ENABLED") == "1",
             "ocr": importlib.util.find_spec("rapidocr") is not None, "brain": service.pick_brain("auto"),
-            "earshot": earshot.reachable(), "phone_ready": twilio_voice.phone_ready()}
+            "earshot": earshot.reachable(), "phone_ready": twilio_voice.phone_ready(),
+            **auth.public_config()}
 
 
 @router.post("/demo/reset")

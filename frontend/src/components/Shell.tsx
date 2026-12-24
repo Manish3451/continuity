@@ -7,6 +7,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type LoadDetail } from "../api";
+import { signedIn, signOut } from "../auth";
 import { useData } from "../data";
 import { money as fmt, when } from "../format";
 import { href } from "../router";
@@ -15,7 +16,7 @@ export type Section = "loads" | "followups" | "packets" | "upload";
 
 export function TopBar({ current }: { current: Section }) {
   const [open, setOpen] = useState<number | null>(null);
-  const { loads } = useData();
+  const { loads, health } = useData();
   useEffect(() => {
     api.followups().then((rows) => setOpen(rows.filter((r) => r.status !== "resolved").length)).catch(() => setOpen(null));
   }, [loads]);
@@ -32,6 +33,9 @@ export function TopBar({ current }: { current: Section }) {
       </nav>
       <span className="grow" />
       <a className="pill go sm" href={href("/upload")} aria-current={cur("upload")}>Upload a load</a>
+      {health?.auth_required && signedIn() && (
+        <button type="button" className="pill quiet sm" onClick={() => signOut()}>Sign out</button>
+      )}
     </header>
   );
 }
