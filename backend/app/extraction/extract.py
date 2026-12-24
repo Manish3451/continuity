@@ -25,7 +25,7 @@ from pydantic import BaseModel, ValidationError
 from app.extraction.chunking import chunk_text
 from app.extraction.clients import ClientError, LLMClient, parse_json
 from app.extraction.parsed import ParsedDoc
-from app.extraction.verify import verify_field
+from app.extraction.verify import parse_number, verify_field
 from app.models import POD, DetentionReceipt, LoadRecord, LumperReceipt, RateCon
 
 
@@ -43,13 +43,13 @@ class FieldValue(BaseModel):
 
 # ---------- turning text into typed values ----------
 
-_MONEY = re.compile(r"\$?\s*(\d[\d,]*(?:\.\d+)?)")
+_MONEY = re.compile(r"\$?\s*(\d[\d,.]*\d|\d)")
 _NONE_WORDS = {"none", "n/a", "na", "no", "nil", "-", "--", "no exceptions", "clean", ""}
 
 
 def to_money(s: str) -> float | None:
     m = _MONEY.search(s)
-    return float(m.group(1).replace(",", "")) if m else None
+    return parse_number(m.group(1)) if m else None
 
 
 def to_int(s: str) -> int | None:

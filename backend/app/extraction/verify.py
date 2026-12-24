@@ -52,16 +52,27 @@ def _norm(s: str) -> str:
 # ---------- per kind ----------
 
 
+NUMBER = re.compile(r"\d[\d,.]*\d|\d|\.\d+")
+
+
+def parse_number(raw: str) -> float | None:
+    """One number as written: "2,400.00" → 2400.0. Shared by extraction and verify, so they agree.
+
+    OCR often reads a comma as a dot ("2.100.00"). With two or more separators and 2 digits after
+    the last one, the last is the decimal point and the others are thousands separators.
+    """
+    parts = re.split(r"[.,]", raw)
+    if len(parts) > 2 and len(parts[-1]) == 2 and all(len(p) == 3 for p in parts[1:-1]):
+        return float("".join(parts[:-1]) + "." + parts[-1])
+    try:
+        return float(raw.replace(",", ""))
+    except ValueError:  # "1.2.3": not a number we can trust
+        return None
+
+
 def numbers_in(text: str) -> list[float]:
     """All numbers in a text: "$2,400.00 after 2 hrs" → [2400.0, 2.0]."""
-    found = re.findall(r"\d[\d,]*(?:\.\d+)?|\.\d+", text)
-    out = []
-    for n in found:
-        try:
-            out.append(float(n.replace(",", "")))
-        except ValueError:
-            continue
-    return out
+    return [n for n in (parse_number(m) for m in NUMBER.findall(text)) if n is not None]
 
 
 def check_number(value: Any, quote: str) -> Check:

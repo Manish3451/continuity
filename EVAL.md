@@ -29,6 +29,22 @@ These 10 cases also run as tests (`backend/tests/test_loads_eval.py`), so CI fai
 
 What failed and why: nothing failed. That is expected for clean computer-made PDFs in one layout. This tests the rules and the wiring, not messy real documents. The hard part is reading real documents, covered below.
 
+## Harder papers: the same 10 loads as scans, photos and new wording (Sprint B2)
+
+`cd backend && uv run python -m eval.loads_hard_run` (free: local OCR, no AI). Full table: [backend/eval/LOADS_HARD_RUN_FREE.md](backend/eval/LOADS_HARD_RUN_FREE.md).
+
+| version of the papers | before the fix | after the fix |
+|---|---|---|
+| clean PDFs | 10 / 10 | 10 / 10 |
+| office scans (2–4° tilt, grey paper, dust, JPEG, image-only PDF) | 10 / 10 | 10 / 10 |
+| rough phone photos (6–7° tilt, blur, JPEG quality 30–35) | 9 / 10 | **10 / 10** |
+| layout B (same facts, different wording), label rules only | 0 / 10 | 0 / 10 |
+
+What failed and why:
+- **Rough photo, LD-2008.** OCR read "$2,100.00" as "$2.100.00", and the money reader turned that into $2.10. The rule then saw "rate con $2.10 vs TMS $2,100" and held the whole load. The fix: with two or more separators and 2 digits after the last one, the last separator is the decimal point. After that, the verify step still rejected the value because it read numbers its own way. Both now share one function, `verify.parse_number`, so they cannot disagree. New tests are in `test_extract.py` and `test_verify.py`.
+- **Layout B, all 10.** The label rules look for "Carrier:", "Linehaul rate:" and so on, and layout B says "Hauler:" and "Total carrier pay". Nothing is read, so every load shows RATE_CON_MISSING and POD_MISSING. This is expected: reading unfamiliar wording is the LLM's job. The paid run is `--llm` (cap $0.10) and has not been run yet.
+- **Both failures failed safe.** Money was held, never shown as ready by mistake.
+
 ## Other evals (earlier sprints)
 
 | what | file | result |

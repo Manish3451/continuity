@@ -117,3 +117,17 @@ def test_pipeline_drops_out_of_scope(files_a):
     files = dict(files_a)
     files["menu.txt"] = b"Margherita pizza $12\nPepperoni pizza $14\n"
     assert process(files).dropped == ["menu.txt"]
+
+
+def test_to_money_reads_ocr_dot_for_comma():
+    from app.extraction.extract import to_money
+
+    assert to_money("Linehaul rate:  $2,100.00") == 2100.0
+    assert to_money("Linehaul rate:  $2.100.00") == 2100.0  # OCR read the comma as a dot (B2 rough photo)
+    assert to_money("$1,234,567.89") == 1234567.89
+    assert to_money("$1.234.567.89") == 1234567.89
+    assert to_money("$75.00/hr after 2 hrs free") == 75.0
+    assert to_money("TOTAL DUE PAID: 180.00 (card)") == 180.0
+    assert to_money("$2,100") == 2100.0
+    assert to_money("6") == 6.0
+    assert to_money("no amount") is None

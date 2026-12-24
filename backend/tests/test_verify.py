@@ -80,3 +80,11 @@ def test_extract_flags_low_confidence_ocr_lines():
     ex = extract(doc, "detention_receipt", mode="rules")
     assert ex.records and ex.records[0].amount == 350.0  # kept...
     assert any(e.startswith("check: amount") for e in ex.errors)  # ...but a person must look
+
+
+def test_verify_accepts_ocr_dot_for_comma():
+    from app.extraction.verify import check_number, numbers_in
+
+    assert numbers_in("Linehaul rate: $2.100.00") == [2100.0]
+    assert check_number(2100.0, "Linehaul rate:  $2.100.00").ok
+    assert not check_number(2.1, "Linehaul rate:  $2.100.00").ok
