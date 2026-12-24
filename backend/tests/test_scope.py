@@ -102,3 +102,52 @@ def test_llm_unknown_type_becomes_other():
 def test_keyword_baseline():
     assert keyword_scope(POD).doc_type == "pod" and keyword_scope(POD).keep
     assert not keyword_scope(MENU).keep
+
+
+# ---------- upload_scope (B2): keywords when sure, else the LLM ----------
+
+LAYOUT_A_RATE_CON = ("RATE CONFIRMATION\nCarrier: X LLC\nLinehaul rate: $2,100.00\n"
+                     "Detention: $75.00/hr after 2 hrs free\nLumper: Reimbursed with receipt, max $250.00")
+LAYOUT_B_POD = "Delivery Receipt\nShipment ref LD-1\nQty shipped 20 ctns / Qty received 20 ctns\nSigned by receiver: R."
+
+
+def test_keywords_sure_on_known_wording_no_llm_call():
+    from app.extraction.scope import keyword_sure, upload_scope
+
+    d = doc(LAYOUT_A_RATE_CON)
+    assert keyword_sure(d)
+    r = upload_scope(d, use_llm=True, llm=LLMClient(api_key="test", model="test", transport=failing()))
+    assert (r.doc_type, r.classifier) == ("rate_confirmation", "keyword")  # the failing LLM was never needed
+
+
+def test_unfamiliar_wording_asks_the_llm():
+    from app.extraction.scope import keyword_sure, upload_scope
+
+    d = doc(LAYOUT_B_POD)
+    assert not keyword_sure(d)
+    assert upload_scope(d, use_llm=False).keep is False  # free mode: keywords drop it
+    r = upload_scope(d, use_llm=True, llm=llm_returning(0.95, "pod"))
+    assert (r.doc_type, r.keep, r.classifier) == ("pod", True, "llm")
+
+
+def test_llm_down_falls_back_to_keywords():
+    from app.extraction.scope import upload_scope
+
+    r = upload_scope(doc(LAYOUT_B_POD), use_llm=True,
+                     llm=LLMClient(api_key="test", model="test", transport=failing()))
+    assert r.classifier == "keyword" and r.notes
+
+
+def test_contradictory_llm_answer_is_retried():
+    from app.extraction.scope import upload_scope
+
+    answers = iter([{"in_scope_probability": 0.97, "doc_type": "other", "doc_type_confidence": 0.5},
+                    {"in_scope_probability": 0.97, "doc_type": "pod", "doc_type_confidence": 0.9}])
+
+    def handler(request):
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(next(answers))}}],
+                                         "usage": {"prompt_tokens": 10, "completion_tokens": 10}})
+
+    client = LLMClient(api_key="test", model="test", transport=httpx.MockTransport(handler))
+    r = upload_scope(doc(LAYOUT_B_POD), use_llm=True, llm=client)
+    assert (r.doc_type, r.classifier) == ("pod", "llm")

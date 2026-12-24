@@ -148,7 +148,7 @@ def make_files(c: Case) -> dict[str, bytes]:
 
 
 def run_case(store: Store, c: Case) -> dict:
-    service.ingest(store, make_files(c), actor="system:eval")
+    batch = service.ingest(store, make_files(c), actor="system:eval")
     state = store.loads.get(c.load_id)
     if state is None or state.result is None:
         return {"case": c, "codes": set(), "status": "not created", "held": 0.0, "ready": 0.0, "ok": False,
@@ -158,7 +158,7 @@ def run_case(store: Store, c: Case) -> dict:
            "held": s["held_total"], "ready": s["ready_total"]}
     want = {"codes": c.codes, "status": c.status, "held": c.held, "ready": c.ready}
     wrong = [k for k in want if (abs(got[k] - want[k]) > 0.005 if k in ("held", "ready") else got[k] != want[k])]
-    return {"case": c, **got, "ok": not wrong, "wrong": wrong}
+    return {"case": c, **got, "ok": not wrong, "wrong": wrong, "files": batch["files"]}
 
 
 def _codes(codes: set[str]) -> str:

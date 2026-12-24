@@ -39,10 +39,17 @@ What failed and why: nothing failed. That is expected for clean computer-made PD
 | office scans (2–4° tilt, grey paper, dust, JPEG, image-only PDF) | 10 / 10 | 10 / 10 |
 | rough phone photos (6–7° tilt, blur, JPEG quality 30–35) | 9 / 10 | **10 / 10** |
 | layout B (same facts, different wording), label rules only | 0 / 10 | 0 / 10 |
+| layout B, rules + LLM (PAID) | 0 / 10 | **10 / 10** |
 
 What failed and why:
 - **Rough photo, LD-2008.** OCR read "$2,100.00" as "$2.100.00", and the money reader turned that into $2.10. The rule then saw "rate con $2.10 vs TMS $2,100" and held the whole load. The fix: with two or more separators and 2 digits after the last one, the last separator is the decimal point. After that, the verify step still rejected the value because it read numbers its own way. Both now share one function, `verify.parse_number`, so they cannot disagree. New tests are in `test_extract.py` and `test_verify.py`.
-- **Layout B, all 10.** The label rules look for "Carrier:", "Linehaul rate:" and so on, and layout B says "Hauler:" and "Total carrier pay". Nothing is read, so every load shows RATE_CON_MISSING and POD_MISSING. This is expected: reading unfamiliar wording is the LLM's job. The paid run is `--llm` (cap $0.10) and has not been run yet.
+- **Layout B with label rules only: 0/10.** The rules look for "Carrier:" and "Linehaul rate:", and layout B says "Hauler:" and "Total carrier pay". Reading unfamiliar wording is the LLM's job, so this is expected.
+- **Layout B with the LLM (PAID, `--llm`): 0/10, then 10/10.** Full story: [backend/eval/LOADS_HARD_RUN_LLM.md](backend/eval/LOADS_HARD_RUN_LLM.md).
+  - The LLM could read the papers. The problem was the step before it: uploads decided the paper type with keywords only, which called the rate con a "lumper receipt" (it mentions lumper fees) and dropped the POD.
+  - The fix: when the keywords are unsure, ask the LLM what kind of paper it is (`scope.upload_scope`). That helped, but the LLM classifier was right only 23/30 times. It sometimes said "in scope, type other" or gave a broken answer.
+  - A clearer prompt took it to 28/30. One retry on a contradictory or broken answer took it to 30/30.
+  - Final run: **10/10 for $0.0114**. Total spent on all B2 paid runs: about $0.04.
+  - The earlier extraction eval (22/22 on layout B) missed all this because it *gave* the LLM the paper type. Testing the whole path found it.
 - **Both failures failed safe.** Money was held, never shown as ready by mistake.
 
 ## Other evals (earlier sprints)

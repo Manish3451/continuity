@@ -17,7 +17,7 @@ hand-worked answer.
 | 9 | Detention claimed above what the rate con allows | ✅ | ✅ | ✅ | ❌ got POD_MISSING, RATE_CON_MISSING, held $2,500 |
 | 10 | POD date one day off from TMS | ✅ | ✅ | ✅ | ❌ got POD_MISSING, RATE_CON_MISSING, held $2,500 |
 | | **score** | **10 / 10** | **10 / 10** | **10 / 10** | **0 / 10** |
-| | seconds | 0.1 | 16.0 | 15.5 | 0.1 |
+| | seconds | 0.1 | 16.8 | 15.0 | 0.1 |
 
 What each column is:
 

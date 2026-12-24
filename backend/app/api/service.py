@@ -22,7 +22,7 @@ from app import config
 from app.api import views
 from app.extraction.extract import extract
 from app.extraction.parsers import ParseError, parse_file
-from app.extraction.scope import keyword_scope
+from app.extraction.scope import upload_scope
 from app.followup.models import CallRecord, Confirmation, ConfirmationType, FollowUpTask, TaskStatus
 from app.followup.resolve import apply_confirmation, is_open, load_status, refresh
 from app.pipeline import load_key
@@ -62,7 +62,7 @@ def ingest(store: Store, files: dict[str, bytes], demo: bool = False, actor: str
         except ParseError as e:
             out["files"].append(_file_entry(name, "unknown", False, "none", [str(e)]))
             continue
-        scope = keyword_scope(doc)
+        scope = upload_scope(doc, use_llm="llm" in mode)
         if not scope.keep:
             out["dropped"].append(name)
             out["files"].append(_file_entry(name, scope.doc_type, False, scope.classifier, [],

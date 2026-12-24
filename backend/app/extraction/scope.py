@@ -17,7 +17,7 @@ import re
 
 from pydantic import BaseModel, Field
 
-from app.extraction.clients import ClientError, JevClient, LLMClient, parse_json
+from app.extraction.clients import BudgetExceeded, ClientError, JevClient, LLMClient, parse_json
 from app.extraction.parsed import ParsedDoc
 
 DROP_BELOW = 0.15
@@ -64,13 +64,54 @@ KEYWORDS = {
 }
 
 
-def keyword_scope(doc: ParsedDoc) -> ScopeResult:
+def _keyword_hits(doc: ParsedDoc) -> dict[str, int]:
     text = (doc.filename + "\n" + doc.text).lower()
-    hits = {t: sum(len(re.findall(re.escape(k), text)) for k in kws) for t, kws in KEYWORDS.items()}
+    return {t: sum(len(re.findall(re.escape(k), text)) for k in kws) for t, kws in KEYWORDS.items()}
+
+
+def keyword_scope(doc: ParsedDoc) -> ScopeResult:
+    hits = _keyword_hits(doc)
     total = sum(hits.values())
     best = max(hits, key=hits.get) if total else "other"
     prob = min(1.0, total / 3)  # 3+ freight terms = surely in scope
     return ScopeResult(in_scope=prob, keep=prob >= DROP_BELOW, doc_type=best, classifier="keyword")
+
+
+def keyword_sure(doc: ParsedDoc) -> bool:
+    """3+ freight terms, and the winning type has at least twice the hits of the runner-up."""
+    first, second = (sorted(_keyword_hits(doc).values(), reverse=True) + [0, 0])[:2]
+    return first + second >= 3 and first >= 2 * second
+
+
+def upload_scope(doc: ParsedDoc, use_llm: bool, llm: LLMClient | None = None) -> ScopeResult:
+    """What an upload uses. Free keywords when they are sure; else, if the LLM is on, ask it.
+
+        keyword_sure? ──yes──▶ keyword answer ($0)
+             │ no
+             ▼
+        use_llm? ──no──▶ keyword answer (may be wrong on unfamiliar wording)
+             │ yes
+             ▼
+        llm_scope (about $0.0001); on any error fall back to the keyword answer, with a note
+    """
+    kw = keyword_scope(doc)
+    if not use_llm or keyword_sure(doc):
+        return kw
+    problem = ""
+    for _ in range(2):  # hosted models vary even at temperature 0: one retry on a broken answer
+        try:
+            r = llm_scope(doc, llm)
+        except BudgetExceeded:
+            raise
+        except ClientError as e:
+            problem = str(e)
+            continue
+        if r.keep and r.doc_type == "other":  # "in scope, but no freight type" contradicts itself
+            problem = f"llm said in scope ({r.in_scope:.2f}) but type other"
+            continue
+        return r
+    kw.notes.append(f"llm scope failed twice, used keywords: {problem}")
+    return kw
 
 
 # ---------- Jev ----------
@@ -98,6 +139,9 @@ LLM_PROMPT = """{question}
 
 Also say which kind of document it is, choosing one of:
 {types}
+
+If the document is in scope, doc_type must be one of the freight types above. Use "other" only for a
+document that is out of scope. A "SYNTHETIC SAMPLE" stamp does not change the answer. Fill all three fields.
 
 Reply with JSON only:
 {{"in_scope_probability": <number 0 to 1>, "doc_type": "<one of the names above>",

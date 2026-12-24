@@ -228,6 +228,17 @@ def report_llm(run: tuple[list[dict], float], model: str, spent: float) -> str:
     lines += [f"| {i + 1} | {c.what} | {_cell(r)} |" for i, (c, r) in enumerate(zip(CASES, results, strict=True))]
     lines += ["", f"Score: **{sum(r['ok'] for r in results)} / {len(CASES)}**. Time: {seconds:.1f} s. "
                   f"Spent: ${spent:.4f} (cap $0.10).", ""]
+    if not all(r["ok"] for r in results):
+        lines += ["What happened to each paper in the failed loads (classifier, type it was given, errors):", ""]
+    for r in results:
+        if r["ok"]:
+            continue
+        for f in r.get("files", []):
+            if f["filename"].endswith(".csv"):
+                continue
+            errs = "; ".join(f["errors"]) or "no errors"
+            lines.append(f"- {f['filename']}: {f['classifier']} said {f['doc_type']}"
+                         f"{'' if f['in_scope'] else ' (DROPPED)'}, {f['fields']} fields. {errs}")
     return "\n".join(lines) + "\n"
 
 
