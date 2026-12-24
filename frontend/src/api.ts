@@ -11,6 +11,7 @@ import { mockApi } from "./mock";
 export type Health = {
   llm: boolean; jev: boolean; vlm: boolean; ocr: boolean; brain: "llm" | "keyword";
   earshot: boolean; // is the Earshot voice-agent app reachable (docs/EARSHOT_HANDOFF.md)
+  phone_ready?: boolean; // Twilio keys + a public https URL are set (docs/PHONE.md)
 };
 
 export type LoadSummary = {
@@ -201,6 +202,8 @@ export type TurnResponse = {
 export type CallAndLoad = { call: CallRecord; load: LoadDetail };
 /** Earshot took the call job. Open `url` in a new tab; its CallRecord id will be "earshot-<job_id>". */
 export type EarshotJob = { job_id: string; url: string };
+/** Twilio is dialling. The CallRecord (mode "phone") fills in as the call goes; poll the load to see it. */
+export type PhoneCall = { call: CallRecord; twilio_sid: string };
 
 // ---------- the client ----------
 
@@ -221,6 +224,7 @@ export interface Api {
   startEarshot(taskId: string): Promise<EarshotJob>;
   followups(): Promise<FollowUpRow[]>;
   documentText(loadId: string, filename: string): Promise<DocumentText>;
+  startPhone(taskId: string): Promise<PhoneCall>;
 }
 
 /** Error with the server's message, so screens can show what broke. */
@@ -277,6 +281,7 @@ export const realApi: Api = {
   startEarshot: (taskId) => request(`/api/tasks/${enc(taskId)}/earshot`, { method: "POST" }),
   followups: () => request("/api/followups"),
   documentText: (loadId, filename) => request(`/api/loads/${enc(loadId)}/documents/${enc(filename)}/text`),
+  startPhone: (taskId) => request(`/api/tasks/${enc(taskId)}/phone`, { method: "POST" }),
 };
 
 // Which client is live. Decided once at start-up by connect().

@@ -22,7 +22,7 @@ from app import config
 from app.api import service, views
 from app.demo import reset_demo
 from app.followup.resolve import resolve_manually
-from app.integrations import earshot
+from app.integrations import earshot, twilio_voice
 from app.packet import build_packet
 from app.store import LoadState, get_store
 
@@ -61,7 +61,7 @@ def health() -> dict:
     llm = bool(config.get("LLM_API_KEY"))
     return {"llm": llm, "jev": bool(config.get("TYPESAFE_API_KEY")), "vlm": llm and config.get("VLM_ENABLED") == "1",
             "ocr": importlib.util.find_spec("rapidocr") is not None, "brain": service.pick_brain("auto"),
-            "earshot": earshot.reachable()}
+            "earshot": earshot.reachable(), "phone_ready": twilio_voice.phone_ready()}
 
 
 @router.post("/demo/reset")
