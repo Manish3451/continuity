@@ -1,5 +1,5 @@
 """Optional login with Supabase (Google sign-in). OFF unless SUPABASE_JWT_SECRET, or SUPABASE_URL +
-SUPABASE_ANON_KEY, are set. Shares the Relay and Folio Supabase project, so one account works in all three apps.
+SUPABASE_ANON_KEY, are set. Shares Earshot's Supabase project, so one Google account works in both apps.
 
     browser ── signs in with Google at Supabase ──▶ gets an access token (a JWT)
     browser ── GET /api/loads   Authorization: Bearer <jwt> ──▶ require_user()

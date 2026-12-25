@@ -11,7 +11,7 @@ Secrets live in the Modal secret "continuity-handoff" (HANDOFF_SECRET, shared wi
 
 Safe by default: no LLM key is given to this app, so nothing on the public URL can spend money
 (uploads use the free label rules + local OCR, test calls use the free keyword agent).
-Login is on: the shared Supabase project used by Relay and Folio (email or Google). The URL and the publishable
+Login is on: the same Google sign-in as Earshot (its Supabase project, invite-only). The URL and the publishable
 key below are public by design (every Supabase web page ships them); tokens are checked with the project's
 public keys (backend/app/auth.py), so no secret is needed here.
 """
@@ -47,8 +47,8 @@ image = (
             "LLM_MAX_COST_USD": "0.0",
             "EARSHOT_URL": EARSHOT_URL,
             "CONTINUITY_PUBLIC_URL": PUBLIC_URL,
-            "SUPABASE_URL": "https://gqxrcesorioaliszaewi.supabase.co",  # shared login project with Relay and Folio
-            "SUPABASE_ANON_KEY": "sb_publishable_-nUZmPdD89MXgcFyBkIfOA_QNCDBVpD",
+            "SUPABASE_URL": "https://ivjsidifuakmjybeewnv.supabase.co",  # Earshot's project (05-earshot/modal_app.py)
+            "SUPABASE_ANON_KEY": "sb_publishable_7btE7J9qgXrgXPVT3pSqVQ_T9_1zhku",
             "PYTHONUNBUFFERED": "1",
         }
     )
