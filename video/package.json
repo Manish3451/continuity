@@ -1,0 +1,24 @@
+{
+  "name": "continuity-videos",
+  "private": true,
+  "description": "Continuity's two marketing videos (arcade feature tour + promo), made with Remotion (React for video).",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "music": "node scripts/make_music.mjs",
+    "arcade": "./scripts/finish.sh Arcade16x9 arcade-16x9 && ./scripts/finish.sh Arcade9x16 arcade-9x16",
+    "promo": "./scripts/finish.sh Promo16x9 promo-16x9 && ./scripts/finish.sh Promo9x16 promo-9x16",
+    "stills": "./scripts/stills.sh",
+    "all": "npm run music && npm run arcade && npm run promo && npm run stills"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "@remotion/google-fonts": "4.0.550",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "typescript": "5.9.3"
+  }
+}

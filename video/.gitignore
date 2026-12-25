@@ -1,0 +1,4 @@
+node_modules/
+public/*.wav
+# rendered videos (89 MB total, over the 20 MB limit): rebuild with `npm run all`
+out/

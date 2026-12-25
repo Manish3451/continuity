@@ -1,0 +1,5 @@
+{
+  "fps": 30,
+  "arcade": { "title": 0, "l1": 5, "l2": 15, "l3": 25, "l4": 42, "l5": 54, "clear": 63, "end": 70, "total": 76 },
+  "promo": { "pain": 0, "what": 7, "proof": 18, "offer": 27, "cta": 32, "total": 38 }
+}
